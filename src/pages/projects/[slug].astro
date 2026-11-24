@@ -1,0 +1,210 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DocNav from '../../components/DocNav.astro';
+import XrayTag from '../../components/XrayTag.astro';
+import { getProjects } from '../../lib/projects';
+
+export const getStaticPaths = (async () => {
+  const projects = await getProjects();
+  return projects.map((project, i) => ({
+    params: { slug: project.id },
+    props: { project, number: i + 1, total: projects.length, next: projects[(i + 1) % projects.length] },
+  }));
+}) satisfies GetStaticPaths;
+
+const { project, number, total, next } = Astro.props;
+const { title, summary, problem, outcome, year, role, context, status, domain, stack, links, cover, coverAlt, tint } = project.data;
+const sheet = String(number).padStart(2, '0');
+const { Content, headings } = await render(project);
+
+const toc = headings.filter((h) => h.depth === 2).map((h) => ({ id: h.slug, label: h.text }));
+const contentFile = project.filePath ?? `src/content/projects/${project.id}.mdx`;
+
+const meta = [
+  { label: 'For', value: context },
+  { label: 'Year', value: String(year) },
+  { label: 'Role', value: role },
+  { label: 'Domain', value: domain },
+];
+
+const tldr = [
+  { label: 'Problem', value: problem },
+  { label: 'What I did', value: summary },
+  { label: 'Result', value: outcome },
+];
+---
+
+<BaseLayout title={title} description={summary} type="article">
+  <div class="mx-auto max-w-7xl px-4 sm:px-8">
+    <header data-xray-target class="grid gap-x-8 gap-y-8 pt-12 pb-12 md:grid-cols-12 md:pt-20">
+      <XrayTag component="CaseStudy" file="src/pages/projects/[slug].astro" inset />
+      <p class="font-mono text-xs tracking-[0.14em] text-muted uppercase md:col-span-3 md:pt-3">
+        <a href="/#index" class="hover:text-fg">← Index</a>
+        <span class="mx-2">/</span>
+        <span class="text-accent">{String(number).padStart(2, '0')}</span>
+      </p>
+      <div class="md:col-span-9">
+        <p class="font-mono text-xs tracking-[0.14em] text-muted uppercase">Case study · {status}</p>
+        <p class="xray-hide mt-2 hidden font-mono text-xs text-muted [.js_&]:block">
+          Press X, or use X-ray in the header, to see how this page is built.
+        </p>
+        <h1
+          data-xray-type
+          class="vt mt-5 text-[clamp(2.75rem,7vw,6rem)] leading-[0.95] font-medium tracking-[-0.045em]"
+          style={`--vt: t-${project.id}`}
+        >
+          {title}
+        </h1>
+        <dl class="mt-10 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-6 font-mono text-xs md:grid-cols-5">
+          {
+            meta.map((item) => (
+              <div>
+                <dt class="tracking-[0.14em] text-muted uppercase">{item.label}</dt>
+                <dd class="mt-1 text-fg">{item.value}</dd>
+              </div>
+            ))
+          }
+          <div>
+            <dt class="tracking-[0.14em] text-muted uppercase">Links</dt>
+            <dd class="mt-1 flex gap-3 text-fg">
+              {links.live && <a href={links.live} target="_blank" rel="noopener noreferrer" class="underline decoration-accent underline-offset-4">Live ↗</a>}
+              {links.repo && <a href={links.repo} target="_blank" rel="noopener noreferrer" class="underline decoration-accent underline-offset-4">Code ↗</a>}
+              {!links.live && !links.repo && <span class="text-muted">Private</span>}
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </header>
+
+    <div class="grid gap-x-8 md:grid-cols-12">
+      <aside class="hidden lg:col-span-3 lg:block">
+        {toc.length > 0 && <DocNav items={toc} />}
+      </aside>
+
+      <div class="md:col-span-12 lg:col-span-9">
+        {
+          cover ? (
+            <div class="vt aspect-[21/9] overflow-hidden border border-line bg-surface" style={`--vt: p-${project.id}`}>
+              <Image
+                src={cover}
+                alt={coverAlt ?? ''}
+                widths={[800, 1280, 1920]}
+                sizes="(min-width: 1280px) 900px, 100vw"
+                class="size-full object-cover"
+                loading="eager"
+              />
+            </div>
+          ) : (
+            <figure
+              data-xray-target
+              class="vt spec-sheet border border-line font-mono text-xs"
+              style={`--vt: p-${project.id}; --tint: ${tint}`}
+            >
+              <XrayTag component="SpecSheet" file="src/pages/projects/[slug].astro" />
+              <div class="grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+                <div class="spec-field p-5 md:p-6">
+                  <p class="tracking-[0.14em] text-muted uppercase">Parts list</p>
+                  <ol class="mt-4 grid gap-x-6 sm:grid-cols-2">
+                    {
+                      stack.map((part, i) => (
+                        <li class="flex gap-3 border-b border-line py-2">
+                          <span class="text-[var(--tint)] tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+                          <span class="text-fg">{part}</span>
+                        </li>
+                      ))
+                    }
+                  </ol>
+                </div>
+                <div class="flex flex-col justify-between gap-6 border-t border-line p-5 md:border-t-0 md:border-l md:p-6">
+                  <p class="spec-number text-[clamp(4rem,9vw,7rem)] leading-none font-medium tracking-[-0.05em]" aria-hidden="true">
+                    {sheet}
+                  </p>
+                  <p class="spec-stamp self-start border px-2 py-1 tracking-[0.14em] uppercase">{status}</p>
+                </div>
+              </div>
+              <figcaption class="grid grid-cols-2 border-t border-line md:grid-cols-4">
+                <span class="spec-cell"><span class="text-muted">Drawing</span> {title}</span>
+                <span class="spec-cell"><span class="text-muted">For</span> {context}</span>
+                <span class="spec-cell"><span class="text-muted">Year</span> {year}</span>
+                <span class="spec-cell"><span class="text-muted">Sheet</span> {sheet} of {String(total).padStart(2, '0')}</span>
+              </figcaption>
+            </figure>
+          )
+        }
+
+        <section data-xray-target aria-labelledby="tldr" class="mt-10 border border-line">
+          <XrayTag component="TLDR" file={contentFile} />
+          <h2 id="tldr" class="border-b border-line px-5 py-3 font-mono text-xs tracking-[0.14em] text-accent uppercase">TL;DR</h2>
+          <dl class="grid gap-px bg-line md:grid-cols-3">
+            {
+              tldr.map((item) => (
+                <div class="bg-bg p-5">
+                  <dt class="font-mono text-xs tracking-[0.14em] text-muted uppercase">{item.label}</dt>
+                  <dd class="mt-2 leading-relaxed">{item.value}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </section>
+
+        <div data-xray-target class="mt-6 pb-24">
+          <XrayTag component="CaseStudyBody (MDX)" file={contentFile} js="diagram steps only" />
+          <div class="prose-doc">
+            <Content />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {
+    next && next.id !== project.id && (
+      <a href={`/projects/${next.id}/`} class="group block border-t border-line">
+        <div class="mx-auto grid max-w-7xl gap-x-8 px-4 py-16 sm:px-8 md:grid-cols-12">
+          <p class="font-mono text-xs tracking-[0.14em] text-muted uppercase md:col-span-3 md:pt-4">Next in index</p>
+          <p class="text-[clamp(2rem,5vw,4rem)] leading-none font-medium tracking-[-0.04em] transition-colors group-hover:text-accent md:col-span-9">
+            {next.data.title}{' '}
+            <span aria-hidden="true" class="inline-block transition-transform group-hover:translate-x-3">→</span>
+          </p>
+        </div>
+      </a>
+    )
+  }
+</BaseLayout>
+
+<style>
+  /* No screenshot (most work here is confidential): the project is drawn as a
+     spec sheet instead, with its stack as the parts list. */
+  .spec-sheet {
+    background: var(--bg);
+  }
+  .spec-field {
+    background:
+      linear-gradient(to right, color-mix(in oklch, var(--tint) 10%, transparent) 1px, transparent 1px) 0 0 / 16px 16px,
+      linear-gradient(to bottom, color-mix(in oklch, var(--tint) 10%, transparent) 1px, transparent 1px) 0 0 / 16px 16px;
+  }
+  .spec-number {
+    color: transparent;
+    -webkit-text-stroke: 1px var(--tint);
+    font-family: var(--font-sans);
+  }
+  .spec-stamp {
+    border-color: var(--tint);
+    color: var(--fg);
+  }
+  .spec-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 0.75rem 1.25rem;
+    border-right: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  .spec-cell:last-child {
+    border-right: 0;
+  }
+</style>

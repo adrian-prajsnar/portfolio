@@ -1,0 +1,53 @@
+---
+/** One step of a <Walkthrough>; its number decides which diagram parts are shown. */
+interface Props {
+  n: number;
+  title: string;
+}
+
+const { n, title } = Astro.props;
+---
+
+<div class="step" data-walkthrough-step={n}>
+  <p class="step-title"><span class="step-no">Step {n}</span>{title}</p>
+  <div class="step-body"><slot /></div>
+</div>
+
+<style>
+  .step {
+    padding-block: 1.5rem;
+    border-left: 2px solid var(--line);
+    padding-left: 1.25rem;
+    transition: border-color 300ms, opacity 300ms;
+  }
+  .step + .step {
+    margin-top: 1rem;
+  }
+  :global([data-enhanced]) .step {
+    opacity: 0.5;
+  }
+  :global([data-enhanced]) .step[data-current] {
+    opacity: 1;
+    border-color: var(--accent);
+  }
+  .step-title {
+    font-weight: 500;
+    color: var(--fg);
+  }
+  .step-no {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .step-body {
+    margin-top: 0.5rem;
+  }
+  .step-body :global(p + p) {
+    margin-top: 0.75rem;
+  }
+</style>

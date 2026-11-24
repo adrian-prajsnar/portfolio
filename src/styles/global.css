@@ -1,0 +1,391 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Design tokens. Change these to re-theme the whole site.
+   Three palettes: paper (light), ink (dark) and blueprint (X-ray mode).
+------------------------------------------------------------------- */
+:root {
+  --bg: oklch(0.975 0.006 85);
+  --surface: oklch(0.945 0.009 85);
+  --fg: oklch(0.21 0.012 60);
+  --muted: oklch(0.47 0.012 60);
+  --line: oklch(0.21 0.012 60 / 0.14);
+  --accent: oklch(0.6 0.2 38);
+  --accent-fg: oklch(0.99 0.005 85);
+  --grid-col: oklch(0.6 0.2 38 / 0.06);
+  --radius: 0.375rem;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: oklch(0.17 0.006 60);
+  --surface: oklch(0.21 0.008 60);
+  --fg: oklch(0.94 0.008 85);
+  --muted: oklch(0.7 0.01 70);
+  --line: oklch(1 0 0 / 0.12);
+  --accent: oklch(0.72 0.17 45);
+  --accent-fg: oklch(0.17 0.006 60);
+  --grid-col: oklch(0.72 0.17 45 / 0.07);
+  color-scheme: dark;
+}
+
+/* X-ray mode: the page redrawn as its own blueprint. Declared after the
+   themes so it wins over both. */
+:root[data-xray="on"] {
+  --bg: oklch(0.34 0.115 258);
+  --surface: oklch(0.38 0.115 258);
+  --fg: oklch(0.97 0.02 230);
+  --muted: oklch(0.84 0.05 235);
+  --line: oklch(0.92 0.05 230 / 0.32);
+  --accent: oklch(0.86 0.15 75);
+  --accent-fg: oklch(0.3 0.1 258);
+  --grid-col: oklch(0.92 0.05 230 / 0.07);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --radius-doc: var(--radius);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--fg);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 5rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    @apply bg-bg font-sans text-fg;
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}
+
+/* Blueprint paper texture: a fine engineering grid, only in X-ray mode. */
+:root[data-xray="on"] body {
+  background-image:
+    linear-gradient(to right, oklch(0.92 0.05 230 / 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.92 0.05 230 / 0.07) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* ------------------------------------------------------------------
+   View transitions
+------------------------------------------------------------------- */
+
+/* Native cross-document transitions: the index swatch and title morph into
+   the case-study page. No JavaScript involved. */
+@view-transition {
+  navigation: auto;
+}
+
+.vt {
+  view-transition-name: var(--vt);
+}
+
+/* While X-ray toggles, the whole page must wipe as one image. */
+:root[data-xray-transition] .vt {
+  view-transition-name: none;
+}
+
+:root[data-xray-transition]::view-transition-old(root),
+:root[data-xray-transition]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* The shutter that reveals the new snapshot is generated in src/scripts/xray.ts. */
+
+/* ------------------------------------------------------------------
+   X-ray annotations
+------------------------------------------------------------------- */
+[data-xray-target] {
+  position: relative;
+}
+
+.xray-only {
+  display: none;
+}
+
+:root[data-xray="on"] .xray-only {
+  display: revert-layer;
+}
+
+/* Hidden but still occupying space: X-ray must not change the layout it annotates. */
+:root[data-xray="on"] .xray-hide {
+  visibility: hidden;
+}
+
+:root[data-xray="on"] [data-xray-target] {
+  outline: 1px dashed var(--accent);
+  outline-offset: 10px;
+}
+
+.xray-tag {
+  display: none;
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  z-index: 5;
+  translate: 0 -100%;
+  max-width: calc(100% + 20px);
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  padding: 0.125rem 0.5rem;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+
+:root[data-xray="on"] .xray-tag {
+  display: flex;
+}
+
+.xray-tag-inset {
+  top: 0.75rem;
+  right: 0;
+  translate: none;
+}
+
+.xray-tag a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Type specimens computed by src/scripts/xray-inspect.ts. */
+:root[data-xray="on"] [data-xray-type] {
+  position: relative;
+}
+
+:root[data-xray="on"] [data-xray-type][data-spec]::after {
+  content: attr(data-spec);
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  margin-bottom: 0.25rem;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+}
+
+/* Layout columns drawn over the page. */
+.xray-grid-col {
+  background: var(--grid-col);
+  border-inline: 1px solid color-mix(in oklch, var(--accent) 22%, transparent);
+  transform-origin: top;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-xray="on"] .xray-grid-col {
+    animation: grid-draw 900ms cubic-bezier(0.65, 0, 0.35, 1) both;
+    animation-delay: calc(350ms + var(--i) * 45ms);
+  }
+}
+
+/* Arrival, first page of a tab only (flag set in BaseLayout): the layout
+   columns plot in and fade, leaving the crop marks on the document head. */
+:root[data-arrival="first"] .xray-grid-overlay {
+  display: block;
+  animation: arrival-grid 1500ms ease-out both;
+}
+
+:root[data-arrival="first"] .xray-grid-col {
+  animation: grid-draw 520ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation-delay: calc(var(--i) * 35ms);
+}
+
+@keyframes arrival-grid {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Crop marks at the corners of the document head. */
+@media (min-width: 40rem) {
+  .doc-head::after {
+    --mark: color-mix(in oklch, var(--fg) 45%, transparent);
+    content: "";
+    position: absolute;
+    inset: 1rem -1rem 0.25rem;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--mark), var(--mark)) top left / 12px 1px no-repeat,
+      linear-gradient(var(--mark), var(--mark)) top left / 1px 12px no-repeat,
+      linear-gradient(var(--mark), var(--mark)) top right / 12px 1px no-repeat,
+      linear-gradient(var(--mark), var(--mark)) top right / 1px 12px no-repeat,
+      linear-gradient(var(--mark), var(--mark)) bottom left / 12px 1px no-repeat,
+      linear-gradient(var(--mark), var(--mark)) bottom left / 1px 12px no-repeat,
+      linear-gradient(var(--mark), var(--mark)) bottom right / 12px 1px no-repeat,
+      linear-gradient(var(--mark), var(--mark)) bottom right / 1px 12px no-repeat;
+  }
+
+  :root[data-arrival="first"] .doc-head::after {
+    animation: crop-marks 600ms cubic-bezier(0.2, 0, 0, 1) 300ms both;
+  }
+}
+
+@keyframes crop-marks {
+  from {
+    opacity: 0;
+    scale: 1.04 1.12;
+  }
+}
+
+@keyframes grid-draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* ------------------------------------------------------------------
+   Long-form case studies, typeset like a design document
+------------------------------------------------------------------- */
+.prose-doc {
+  counter-reset: doc-h2;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: color-mix(in oklch, var(--fg) 86%, var(--bg));
+}
+
+.prose-doc > :not(.doc-wide, .sidenote) {
+  max-width: 38rem;
+}
+
+.prose-doc > * + * {
+  margin-top: 1.25rem;
+}
+
+.prose-doc h2 {
+  counter-increment: doc-h2;
+  margin-top: 4rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 1.5rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+
+.prose-doc h2::before {
+  content: counter(doc-h2) ".";
+  margin-right: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--accent);
+  vertical-align: 0.15em;
+}
+
+.prose-doc h3 {
+  margin-top: 2.5rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.prose-doc strong {
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.prose-doc a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.prose-doc ul {
+  list-style: square;
+  padding-left: 1.25rem;
+}
+
+.prose-doc ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+
+.prose-doc li + li {
+  margin-top: 0.375rem;
+}
+
+.prose-doc li::marker {
+  color: var(--accent);
+}
+
+.prose-doc code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  color: var(--fg);
+  background: var(--surface);
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+}
+
+.prose-doc pre {
+  overflow-x: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+}
+
+.prose-doc pre code {
+  background: none;
+  padding: 0;
+}
+
+.prose-doc blockquote {
+  border-left: 2px solid var(--accent);
+  padding-left: 1.25rem;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  color: var(--fg);
+}
+
+.prose-doc img {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.prose-doc hr {
+  border-color: var(--line);
+}

@@ -1,0 +1,209 @@
+---
+/**
+ * An architecture diagram that assembles step by step as the reader scrolls
+ * through the <Step> blocks beside it. Without JavaScript, or with reduced
+ * motion, the whole diagram is shown at once.
+ *
+ * Coordinates are in a 400 × 260 canvas; x/y are the centre of each node.
+ */
+interface DiagramNode {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  /** Step at which the node appears. */
+  step: number;
+  /** Draws the node in the accent colour, e.g. to point out a bottleneck. */
+  highlight?: boolean;
+}
+
+interface DiagramEdge {
+  from: string;
+  to: string;
+  step: number;
+  label?: string;
+}
+
+interface Props {
+  title: string;
+  nodes: DiagramNode[];
+  edges: DiagramEdge[];
+}
+
+const { title, nodes, edges } = Astro.props;
+
+const NODE_W = 96;
+const NODE_H = 38;
+const byId = new Map(nodes.map((node) => [node.id, node]));
+
+/** Point where the segment from (cx, cy) towards (tx, ty) leaves the node box. */
+function boxExit(cx: number, cy: number, tx: number, ty: number) {
+  const dx = tx - cx;
+  const dy = ty - cy;
+  const scale = Math.min(dx === 0 ? Infinity : NODE_W / 2 / Math.abs(dx), dy === 0 ? Infinity : NODE_H / 2 / Math.abs(dy));
+  return { x: cx + dx * scale, y: cy + dy * scale };
+}
+
+const paths = edges.map((edge) => {
+  const from = byId.get(edge.from);
+  const to = byId.get(edge.to);
+  if (!from || !to) throw new Error(`Walkthrough "${title}": edge ${edge.from} → ${edge.to} references an unknown node`);
+  const start = boxExit(from.x, from.y, to.x, to.y);
+  const end = boxExit(to.x, to.y, from.x, from.y);
+  return { ...edge, start, end, mid: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 } };
+});
+
+const titleId = `wt-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+---
+
+<div class="doc-wide walkthrough" data-walkthrough>
+  <div class="walkthrough-figure">
+    <svg viewBox="0 0 400 260" role="img" aria-labelledby={titleId} class="w-full">
+      <title id={titleId}>{title}</title>
+      <defs>
+        <marker id={`${titleId}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="currentColor"></path>
+        </marker>
+      </defs>
+      {
+        paths.map((edge) => (
+          <g data-step={edge.step} class="wt-edge">
+            <line
+              x1={edge.start.x}
+              y1={edge.start.y}
+              x2={edge.end.x}
+              y2={edge.end.y}
+              pathLength="1"
+              marker-end={`url(#${titleId}-arrow)`}
+            />
+            {edge.label && (
+              <text x={edge.mid.x} y={edge.mid.y + 3} text-anchor="middle" class="wt-edge-label">
+                {edge.label}
+              </text>
+            )}
+          </g>
+        ))
+      }
+      {
+        nodes.map((node) => (
+          <g data-step={node.step} class:list={['wt-node', node.highlight && 'wt-node-highlight']}>
+            <rect x={node.x - NODE_W / 2} y={node.y - NODE_H / 2} width={NODE_W} height={NODE_H} rx="4" />
+            <text x={node.x} y={node.y + 4} text-anchor="middle">
+              {node.label}
+            </text>
+          </g>
+        ))
+      }
+    </svg>
+    <p class="mt-3 font-mono text-xs text-muted">Fig. — {title}</p>
+  </div>
+  <div class="walkthrough-steps">
+    <slot />
+  </div>
+</div>
+
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>('[data-walkthrough]')) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) continue;
+    const steps = [...figure.querySelectorAll<HTMLElement>('[data-walkthrough-step]')];
+    const parts = [...figure.querySelectorAll<SVGGElement>('svg [data-step]')];
+    if (!steps.length) continue;
+
+    const show = (current: number) => {
+      for (const part of parts) part.toggleAttribute('data-on', Number(part.dataset.step) <= current);
+      for (const step of steps) step.toggleAttribute('data-current', Number(step.dataset.walkthroughStep) === current);
+    };
+
+    figure.dataset.enhanced = '';
+    show(Number(steps[0].dataset.walkthroughStep));
+
+    // A step becomes current when it crosses the middle band of the viewport.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) show(Number((entry.target as HTMLElement).dataset.walkthroughStep));
+        }
+      },
+      { rootMargin: '-40% 0px -50% 0px' },
+    );
+    for (const step of steps) observer.observe(step);
+  }
+</script>
+
+<style>
+  .walkthrough {
+    display: grid;
+    gap: 2rem;
+    margin-block: 3rem !important;
+    padding-block: 2rem;
+    border-block: 1px solid var(--line);
+  }
+  .walkthrough-figure {
+    position: sticky;
+    top: 3.5rem;
+    z-index: 1;
+    align-self: start;
+    padding-block: 0.75rem;
+    background: var(--bg);
+  }
+  @media (min-width: 64rem) {
+    .walkthrough {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 3rem;
+    }
+    .walkthrough-figure {
+      order: 2;
+      top: 6rem;
+      padding-block: 0;
+    }
+  }
+
+  svg {
+    overflow: visible;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+  }
+  .wt-node rect {
+    fill: var(--bg);
+    stroke: var(--fg);
+    stroke-width: 1;
+  }
+  .wt-node text {
+    fill: var(--fg);
+  }
+  .wt-node-highlight rect {
+    fill: color-mix(in oklch, var(--accent) 14%, var(--bg));
+    stroke: var(--accent);
+    stroke-width: 1.5;
+  }
+  .wt-edge line {
+    stroke: currentColor;
+    stroke-width: 1;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+  .wt-edge-label {
+    fill: var(--muted);
+    font-size: 9px;
+    /* Knock the line out behind the label so it stays legible. */
+    paint-order: stroke;
+    stroke: var(--bg);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+
+  /* Enhanced: parts appear as their step is reached. */
+  [data-enhanced] svg [data-step] {
+    transition: opacity 500ms ease;
+  }
+  [data-enhanced] svg [data-step]:not([data-on]) {
+    opacity: 0;
+  }
+  [data-enhanced] .wt-edge line {
+    transition: stroke-dashoffset 700ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  [data-enhanced] .wt-edge:not([data-on]) line {
+    stroke-dashoffset: 1;
+  }
+</style>

@@ -1,0 +1,87 @@
+---
+title: WeighWay
+summary: Designed, built and released a cross-platform weight tracker on my own, with its website, docs and an automated release pipeline.
+problem: I wanted a private, synced weight tracker that shows real trends, and to take a mobile product all the way from idea to installable release.
+outcome: Released. Public Android and iOS builds install on real phones from its bilingual Astro site, and every release is cut automatically.
+year: 2026
+role: "Solo: product, design, engineering, release"
+domain: Personal
+context: Personal project
+status: Shipped
+stack: [React Native, Expo, TypeScript, Supabase, PostgreSQL, Astro, GitHub Actions]
+links:
+  live: https://adrian-prajsnar.github.io/weigh-way
+  repo: https://github.com/adrian-prajsnar/weigh-way
+order: 0
+tint: oklch(0.62 0.17 155)
+---
+
+import Walkthrough from '../../components/doc/Walkthrough.astro';
+import Step from '../../components/doc/Step.astro';
+import Note from '../../components/doc/Note.astro';
+
+## Context
+
+WeighWay is a mobile app for tracking body weight and understanding how it changes over time. I built it to own a product completely: not just the React components, but the data model, authentication, security, releases, documentation and the website people install it from.
+
+<Note label="Status">
+  Not in the app stores. Public Android (APK) and iOS (IPA) builds install from the project site.
+</Note>
+
+## Problem
+
+Most weight trackers either lock basic analysis behind a subscription or keep your data in ways you cannot see. I wanted daily entries that sync across devices, trends and comparisons that are actually useful, and clear control over private data, including deleting the account and everything in it.
+
+## Features
+
+- Daily entries with history, editing and deletion
+- Trends, averages, highlights and comparisons over custom periods
+- BMI calculated from historical height measurements, not a single fixed height
+- Metric and imperial units, English and Polish, light and dark themes
+- Accounts with cloud sync between devices, and full account deletion
+- Built to WCAG accessibility guidelines
+
+## Architecture
+
+The app splits data by what it is: preferences and the session stay on the device, and measurements live in the cloud behind per-user security.
+
+<Walkthrough
+  title="WeighWay architecture"
+  nodes={[
+    { id: 'app', label: 'Expo app', x: 60, y: 45, step: 1 },
+    { id: 'local', label: 'Local storage', x: 60, y: 150, step: 1 },
+    { id: 'auth', label: 'Supabase Auth', x: 210, y: 45, step: 2 },
+    { id: 'db', label: 'PostgreSQL', x: 350, y: 45, step: 3, highlight: true },
+    { id: 'ci', label: 'GitHub Actions', x: 210, y: 150, step: 4 },
+    { id: 'builds', label: 'APK / IPA', x: 350, y: 150, step: 4 },
+    { id: 'site', label: 'Astro site', x: 350, y: 235, step: 4 },
+  ]}
+  edges={[
+    { from: 'app', to: 'local', step: 1, label: 'prefs' },
+    { from: 'app', to: 'auth', step: 2, label: 'sign in' },
+    { from: 'auth', to: 'db', step: 3, label: 'JWT' },
+    { from: 'ci', to: 'builds', step: 4, label: 'release' },
+    { from: 'builds', to: 'site', step: 4, label: 'publish' },
+  ]}
+>
+  <Step n={1} title="One React Native codebase, two platforms">
+    The app is written once in TypeScript with React Native and Expo and runs on Android and iOS. Preferences such as units, language and theme, plus the session, are stored on the device.
+  </Step>
+  <Step n={2} title="Authentication with Supabase">
+    Accounts use Supabase Auth, so every request to the database carries a signed user identity.
+  </Step>
+  <Step n={3} title="Row Level Security on every table">
+    Weight records, height history and profiles live in PostgreSQL. Row Level Security policies restrict every row to its owner, so the database itself enforces privacy rather than trusting the client.
+  </Step>
+  <Step n={4} title="Automated releases">
+    Conventional Commits drive semantic-release in GitHub Actions: each release gets its version automatically, Android and iOS builds are produced, and the Astro site offers them for download.
+  </Step>
+</Walkthrough>
+
+## Beyond the app
+
+The companion site is built with Astro. It is bilingual and includes a live demo, documentation, privacy information and a technical write-up of the architecture. Getting builds onto real devices meant working through APK distribution, iOS IPA builds, real-device installation and version management.
+
+## What it shows
+
+Full product ownership: mobile development, backend services, authentication, database security, CI/CD, documentation and product design, all shipped by one person. Mobile is also the work I enjoy most.

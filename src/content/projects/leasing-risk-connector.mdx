@@ -1,0 +1,70 @@
+---
+title: Leasing Risk-Check Connector
+summary: Built a Node.js connector to the bank’s risk system that automates checks on leasing-transfer applicants and routes applications for approval.
+problem: Leasing-transfer applications needed automated risk checks on applicants and assignees before they could move on to approval.
+outcome: Applicants are validated automatically as green, yellow or red, and the result drives approval routing.
+year: 2025
+role: Junior Software Engineer
+domain: Banking
+context: TUATARA
+status: Shipped
+stack: [Node.js, TypeScript, SQL, TypeORM, Camunda, Microservices]
+order: 1
+tint: oklch(0.55 0.15 300)
+---
+
+import Walkthrough from '../../components/doc/Walkthrough.astro';
+import Step from '../../components/doc/Step.astro';
+import Note from '../../components/doc/Note.astro';
+
+## Context
+
+I worked on leasing software for one of Poland’s largest banks. One application handled leasing transfers (cessions): a customer self-service portal plus an internal dashboard for the staff processing each transfer. It lived in a large pnpm/Turborepo monorepo of interconnected microservices, with business processes modelled in Camunda.
+
+<Note label="Confidentiality">
+  The bank, its client and internal system details are omitted.
+</Note>
+
+## Problem
+
+Before a transfer could be approved, both the applicant and the assignee had to pass risk checks in one of the bank’s core systems. The process needed those checks to happen automatically and to feed the decision about where the application goes next.
+
+## Approach
+
+I built a Node.js integration with the bank’s risk-check system, in an architecture I had not worked in before. The flow below follows one application through it.
+
+<Walkthrough
+  title="Risk check on a leasing transfer"
+  nodes={[
+    { id: 'portal', label: 'Transfer portal', x: 60, y: 45, step: 1 },
+    { id: 'connector', label: 'Risk connector', x: 210, y: 45, step: 2, highlight: true },
+    { id: 'risk', label: 'Risk system', x: 350, y: 45, step: 2 },
+    { id: 'classify', label: 'Classification', x: 210, y: 140, step: 3 },
+    { id: 'process', label: 'Camunda process', x: 210, y: 235, step: 4 },
+    { id: 'approval', label: 'Approval route', x: 350, y: 235, step: 4 },
+  ]}
+  edges={[
+    { from: 'portal', to: 'connector', step: 2, label: 'parties' },
+    { from: 'connector', to: 'risk', step: 2, label: 'check' },
+    { from: 'connector', to: 'classify', step: 3, label: 'results' },
+    { from: 'classify', to: 'process', step: 4, label: 'G / Y / R' },
+    { from: 'process', to: 'approval', step: 4 },
+  ]}
+>
+  <Step n={1} title="An application arrives">
+    A leasing-transfer application comes in through the customer self-service portal. Before it can move on, both the applicant and the assignee need a risk check.
+  </Step>
+  <Step n={2} title="The connector asks the bank">
+    The Node.js connector maps data between our services and the bank’s risk-check system, then integrates the external system and handles what it returns.
+  </Step>
+  <Step n={3} title="Results become a classification">
+    Each applicant is classified as green, yellow or red.
+  </Step>
+  <Step n={4} title="The classification routes the application">
+    That result decides where the application goes next for approval, in the business process modelled in Camunda.
+  </Step>
+</Walkthrough>
+
+## What I learned
+
+This was the most intimidating assignment of my early career. I did not know the system or the integration when I started. I worked through it piece by piece until I understood how the parts fitted together, then delivered it. It taught me that unfamiliar systems become approachable once you trace the data through them.

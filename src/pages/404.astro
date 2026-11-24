@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Page not found">
+  <section class="mx-auto grid min-h-[70dvh] max-w-7xl content-center gap-x-8 px-4 py-24 sm:px-8 md:grid-cols-12">
+    <p class="font-mono text-xs tracking-[0.14em] text-accent uppercase md:col-span-3 md:pt-4">Error 404</p>
+    <div class="md:col-span-9">
+      <h1 class="text-[clamp(2.75rem,8vw,7rem)] leading-[0.95] font-medium tracking-[-0.045em]">This page is not in the index.</h1>
+      <p class="mt-6 max-w-xl text-lg text-muted">The link may be old, or the page may have moved.</p>
+      <a
+        href="/#index"
+        class="mt-10 inline-flex items-center gap-2 border border-fg px-4 py-2 font-mono text-xs tracking-[0.14em] uppercase hover:bg-fg hover:text-bg"
+      >
+        ← Back to the index
+      </a>
+    </div>
+  </section>
+</BaseLayout>

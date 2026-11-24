@@ -1,0 +1,104 @@
+---
+import { Font } from 'astro:assets';
+import '../styles/global.css';
+import { site } from '../config/site';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import XrayLayer from '../components/XrayLayer.astro';
+
+interface Props {
+  /** Page title; the site name is appended automatically. */
+  title?: string;
+  description?: string;
+  /** Absolute or root-relative URL of a 1200×630 social preview image. */
+  image?: string;
+  type?: 'website' | 'article';
+}
+
+const { title, description = site.description, image, type = 'website' } = Astro.props;
+
+const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.role}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const imageUrl = image ? new URL(image, Astro.site).href : undefined;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={site.name} />
+    {imageUrl && <meta property="og:image" content={imageUrl} />}
+    <meta name="twitter:card" content={imageUrl ? 'summary_large_image' : 'summary'} />
+
+    <Font cssVariable="--font-plex-sans" preload />
+    <Font cssVariable="--font-plex-mono" />
+
+    <!-- Runs before paint: flags that JS is available, applies the saved or system theme,
+         and opens X-ray mode directly for links ending in ?xray. -->
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        root.classList.add('js');
+        let theme = null;
+        try {
+          theme = localStorage.getItem('theme');
+        } catch {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        root.dataset.theme = theme;
+        if (new URLSearchParams(location.search).has('xray')) root.dataset.xray = 'on';
+
+        // First page of the tab: play the short arrival (grid plot, X-ray scan) once.
+        // Any input skips straight to the finished page.
+        let arrived = true;
+        try {
+          arrived = sessionStorage.getItem('arrived') === '1';
+          sessionStorage.setItem('arrived', '1');
+        } catch {}
+        if (!arrived && root.dataset.xray !== 'on' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          root.dataset.arrival = 'first';
+          const end = () => {
+            delete root.dataset.arrival;
+            for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) removeEventListener(type, end, true);
+          };
+          for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(type, end, { capture: true, passive: true });
+          setTimeout(end, 2000);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-fg"
+    >
+      Skip to content
+    </a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+    <XrayLayer />
+
+    <script>
+      import '../scripts/theme';
+      import '../scripts/xray';
+    </script>
+  </body>
+</html>

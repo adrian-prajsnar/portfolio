@@ -1,0 +1,82 @@
+---
+/** Grid overlay and build ledger, visible only in X-ray mode. */
+import { buildInfo } from '../lib/build';
+
+const metrics = [
+  { key: 'html', label: 'HTML' },
+  { key: 'css', label: 'CSS' },
+  { key: 'js', label: 'JavaScript' },
+  { key: 'fonts', label: 'Fonts' },
+  { key: 'images', label: 'Images' },
+  { key: 'total', label: 'Total transferred' },
+  { key: 'requests', label: 'Requests' },
+  { key: 'lcp', label: 'Largest paint' },
+  { key: 'cls', label: 'Layout shift' },
+  { key: 'dom', label: 'DOM elements' },
+];
+---
+
+<div class="xray-only xray-grid-overlay pointer-events-none fixed inset-0 z-40" aria-hidden="true">
+  <div class="mx-auto grid h-full max-w-7xl grid-cols-4 gap-x-4 px-4 sm:px-8 md:grid-cols-12 md:gap-x-8">
+    {
+      Array.from({ length: 12 }, (_, i) => (
+        <div class:list={['xray-grid-col', i >= 4 && 'hidden md:block']} style={`--i: ${i}`} />
+      ))
+    }
+  </div>
+</div>
+
+<aside
+  data-ledger
+  aria-labelledby="ledger-title"
+  class="xray-only fixed right-4 bottom-4 z-50 max-h-[55vh] w-[min(21rem,calc(100vw-2rem))] overflow-auto border border-accent bg-bg/95 p-4 font-mono text-xs backdrop-blur"
+>
+  <div class="flex items-start justify-between gap-4">
+    <h2 id="ledger-title" class="tracking-[0.14em] text-accent uppercase">Build ledger</h2>
+    <button type="button" data-xray-close class="-m-1 p-1 text-muted hover:text-fg" aria-label="Turn off X-ray mode">
+      ✕
+    </button>
+  </div>
+  <p class="mt-1 text-muted">Measured in your browser for this page load.</p>
+
+  <dl class="mt-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
+    {
+      metrics.map((metric) => (
+        <>
+          <dt class="text-muted">{metric.label}</dt>
+          <dd class="text-right tabular-nums" data-metric={metric.key}>…</dd>
+        </>
+      ))
+    }
+  </dl>
+  <p data-ledger-note hidden class="mt-3 text-muted"></p>
+
+  <h3 class="mt-5 tracking-[0.14em] text-accent uppercase">Build</h3>
+  <dl class="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
+    <dt class="text-muted">Built</dt>
+    <dd class="text-right">{buildInfo.date}</dd>
+    {
+      buildInfo.revision && (
+        <>
+          <dt class="text-muted">Revision</dt>
+          <dd class="text-right">{buildInfo.revision.hash}</dd>
+        </>
+      )
+    }
+    <dt class="text-muted">Generator</dt>
+    <dd class="text-right">{Astro.generator}</dd>
+    <dt class="text-muted">Rendering</dt>
+    <dd class="text-right">Static HTML</dd>
+  </dl>
+
+  <button
+    type="button"
+    data-xray-shortcut
+    aria-pressed="true"
+    class="mt-5 w-full border border-line px-3 py-2 text-left text-muted hover:border-fg hover:text-fg"
+  >
+    Keyboard shortcut “X”: <span data-xray-shortcut-state>on</span>
+  </button>
+</aside>
+
+<p class="sr-only" aria-live="polite" data-xray-announce></p>

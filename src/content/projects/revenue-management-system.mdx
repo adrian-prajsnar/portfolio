@@ -1,0 +1,77 @@
+---
+title: Hotel Revenue Management
+summary: I own the frontend of a revenue management system, including its report metrics table and its price update and recommendation screens.
+problem: Revenue managers at large hotels need to read demand, compare periods and act on pricing in one place. The design started as a single rough mockup.
+outcome: In production at Poland’s largest hotel and one of Kraków’s largest, with data-heavy screens built well beyond the original mockup.
+year: 2026
+role: Frontend owner
+domain: Hospitality
+context: GuestSage
+status: In production
+stack: [React, TypeScript, ASP.NET, Vitest, React Testing Library]
+order: 1
+tint: oklch(0.6 0.19 38)
+---
+
+import Walkthrough from '../../components/doc/Walkthrough.astro';
+import Step from '../../components/doc/Step.astro';
+import Note from '../../components/doc/Note.astro';
+
+## Context
+
+A revenue management system helps hotels set the right price for every room and date. It turns booking data into curves, comparisons and forecasts, and turns pricing decisions into rate updates.
+
+<Note label="Confidentiality">
+  Client names, screenshots and internal implementation details are omitted.
+</Note>
+
+## Problem
+
+The people using it make pricing decisions every day, from dense data. The interface has to make large tables and charts readable, keep complex configuration understandable, and stay responsive while data loads.
+
+The design for the screens I took on began as a single rough mockup.
+
+## What I built
+
+I own frontend development for the system. This is how the parts I work on fit together.
+
+<Walkthrough
+  title="Revenue management, frontend view"
+  nodes={[
+    { id: 'data', label: 'Booking data', x: 60, y: 45, step: 1 },
+    { id: 'api', label: 'ASP.NET API', x: 210, y: 45, step: 1 },
+    { id: 'app', label: 'React frontend', x: 210, y: 140, step: 2, highlight: true },
+    { id: 'reports', label: 'Reports', x: 60, y: 235, step: 3 },
+    { id: 'pricing', label: 'Pricing screens', x: 350, y: 140, step: 4 },
+  ]}
+  edges={[
+    { from: 'data', to: 'api', step: 1 },
+    { from: 'api', to: 'app', step: 2 },
+    { from: 'app', to: 'reports', step: 3, label: 'metrics' },
+    { from: 'app', to: 'pricing', step: 4 },
+    { from: 'pricing', to: 'api', step: 4, label: 'rate updates' },
+  ]}
+>
+  <Step n={1} title="The backend holds the data">
+    Booking data lives behind the ASP.NET backend, built by the backend team. I agree API contracts and data flows with them.
+  </Step>
+  <Step n={2} title="One frontend, end to end">
+    I own the React frontend: API integration, complex tables, visualisation and loading states that keep dense screens responsive while data arrives.
+  </Step>
+  <Step n={3} title="Reporting">
+    The report metrics table shows revenue, ADR and RevPAR, with year-over-year comparisons, pickup analysis and booking curves. Competitor prices, forecasts, custom date ranges, lookback periods and special events give each number its context.
+  </Step>
+  <Step n={4} title="Pricing, back into the system">
+    Price update and recommendation screens, rate plans and pricing configuration turn a revenue manager’s decision into rate updates.
+  </Step>
+</Walkthrough>
+
+## Approach
+
+Starting from one mockup meant designing much of the experience myself. I extended the original design with my own UI and UX improvements, working out how dense financial data should be grouped, compared and filtered so that it supports the decision being made, not just the numbers being shown.
+
+I work closely with the backend team on API contracts and data flows, and I test with Vitest and React Testing Library alongside manual and browser checks.
+
+## Impact
+
+The system is in production at major Polish hotels, including Poland’s largest hotel and one of Kraków’s largest.

@@ -1,0 +1,33 @@
+---
+title: Leasing Transfer Portal
+summary: Shipped React and Node.js features for a leasing-transfer product, covering a customer self-service portal and an internal task dashboard.
+problem: Transferring a lease involves the customer and bank staff, each needing their own view of the same process.
+outcome: Features shipped in a customer portal and a staff task dashboard for one of Poland’s largest banks.
+year: 2025
+role: Junior Software Engineer
+domain: Banking
+context: TUATARA
+status: Shipped
+stack: [React, TypeScript, GraphQL, Node.js, Camunda, Turborepo]
+order: 2
+tint: oklch(0.62 0.12 270)
+---
+
+import Note from '../../components/doc/Note.astro';
+
+## Context
+
+The leasing-transfer (cession) product had two faces: a self-service portal where customers start and follow a transfer, and an internal task dashboard where bank staff process it. Both sat in a pnpm/Turborepo monorepo of microservices, with the process itself modelled as Camunda BPMN workflows.
+
+<Note label="Confidentiality">
+  The bank, its client and internal details are omitted.
+</Note>
+
+## What I worked on
+
+- **Frontend**: forms, dashboards and task-management interfaces in React and TypeScript, with GraphQL and REST integrations and shared components
+- **Backend**: Node.js and TypeScript services with SQL and TypeORM, service integrations and Camunda workflows
+
+## What it shows
+
+Working inside a large enterprise codebase: following monorepo conventions, reusing shared components, and connecting frontend screens to workflow-driven backend processes.

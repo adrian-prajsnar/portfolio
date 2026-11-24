@@ -1,0 +1,212 @@
+---
+import ArrivalScan from '../components/ArrivalScan.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DocNav from '../components/DocNav.astro';
+import DocSection from '../components/DocSection.astro';
+import ProjectIndex from '../components/ProjectIndex.astro';
+import TitleBlock from '../components/TitleBlock.astro';
+import XrayTag from '../components/XrayTag.astro';
+import { site } from '../config/site';
+import { buildInfo } from '../lib/build';
+import { getProjects } from '../lib/projects';
+
+const projects = await getProjects();
+
+const sections = [
+  { id: 'index', label: 'Index of work' },
+  { id: 'profile', label: 'Profile' },
+  { id: 'background', label: 'Background' },
+  { id: 'toolbox', label: 'Toolbox' },
+  { id: 'method', label: 'Method' },
+  { id: 'contact', label: 'Contact' },
+];
+
+---
+
+<BaseLayout>
+  <div class="mx-auto max-w-7xl px-4 sm:px-8">
+    <!-- Document head: who, what, where. Everything a skimmer needs is here. -->
+    <header data-xray-target data-doc-head class="doc-head grid gap-x-8 gap-y-10 pt-10 pb-12 md:grid-cols-12 md:pt-10 md:pb-10">
+      <XrayTag component="DocumentHead" file="src/pages/index.astro" inset />
+      <ArrivalScan />
+
+      <div class="order-2 md:order-1 md:col-span-3 md:pt-1">
+        <TitleBlock />
+      </div>
+
+      <div class="order-1 md:order-2 md:col-span-9">
+        <p class="font-mono text-xs tracking-[0.14em] text-muted uppercase">
+          Portfolio{buildInfo.revision && ` · Rev. ${buildInfo.revision.hash}`}
+        </p>
+        <h1
+          data-xray-type
+          class="mt-5 text-[clamp(3rem,7.5vw,6rem)] leading-[0.95] font-medium tracking-[-0.045em]"
+        >
+          {site.name}
+        </h1>
+        <p class="mt-3 text-2xl tracking-[-0.02em] text-muted md:text-3xl">{site.role}</p>
+
+        <div class="mt-8 max-w-2xl">
+          <p class="font-mono text-xs tracking-[0.14em] text-accent uppercase">Abstract</p>
+          <p class="mt-3 text-lg leading-relaxed">{site.abstract}</p>
+        </div>
+
+        <nav aria-label="Contents" class="mt-10 lg:hidden">
+          <p class="font-mono text-xs tracking-[0.14em] text-muted uppercase">Contents</p>
+          <ol class="mt-3 grid grid-cols-2 gap-2 text-sm">
+            {
+              sections.map((section, i) => (
+                <li>
+                  <a href={`#${section.id}`} class="flex gap-3 text-muted hover:text-fg">
+                    <span class="font-mono text-accent">{i + 1}</span>
+                    {section.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+        </nav>
+      </div>
+    </header>
+
+    <div class="grid gap-x-8 md:grid-cols-12">
+      <aside class="hidden lg:col-span-3 lg:block">
+        <DocNav items={sections} />
+      </aside>
+
+      <div class="md:col-span-12 lg:col-span-9">
+        <DocSection
+          id="index"
+          number={1}
+          title="Index of work"
+          component="ProjectIndex"
+          file="src/components/ProjectIndex.astro"
+          js="map view, loaded on demand"
+        >
+          <ProjectIndex projects={projects} />
+        </DocSection>
+
+        <DocSection id="profile" number={2} title="Profile" component="Profile" file="src/config/site.ts">
+          <p class="max-w-3xl text-xl leading-relaxed tracking-[-0.01em] md:text-2xl">
+            {site.profile.statement}
+          </p>
+          <dl class="mt-12 grid gap-px border border-line bg-line sm:grid-cols-3">
+            {
+              site.profile.facts.map((fact) => (
+                <div class="bg-bg p-6">
+                  <dt class="font-mono text-xs tracking-[0.14em] text-muted uppercase">{fact.label}</dt>
+                  <dd class="mt-3 text-xl font-medium tracking-[-0.02em]">{fact.value}</dd>
+                </div>
+              ))
+            }
+          </dl>
+          <p class="mt-8 max-w-2xl text-muted">
+            <span class="mr-3 font-mono text-xs tracking-[0.14em] text-accent uppercase">Off the clock</span>
+            {site.profile.offTheClock}
+          </p>
+        </DocSection>
+
+        <DocSection id="background" number={3} title="Background" component="Background" file="src/config/site.ts">
+          <h3 class="font-mono text-xs tracking-[0.14em] text-muted uppercase">Experience</h3>
+          <ol class="mt-4 border-b border-line">
+            {
+              site.experience.map((item) => (
+                <li class="grid gap-2 border-t border-line py-6 md:grid-cols-[9rem_minmax(0,0.8fr)_minmax(0,1.6fr)] md:gap-6">
+                  <span class="font-mono text-xs text-muted tabular-nums md:pt-1">{item.period}</span>
+                  <div>
+                    <h4 class="font-medium">{item.company}</h4>
+                    <p class="text-muted">{item.role}</p>
+                  </div>
+                  <p class="leading-relaxed text-muted">{item.summary}</p>
+                </li>
+              ))
+            }
+          </ol>
+
+          <h3 class="mt-14 font-mono text-xs tracking-[0.14em] text-muted uppercase">Education</h3>
+          <ol class="mt-4 border-b border-line">
+            {
+              site.education.map((item) => (
+                <li class="grid gap-2 border-t border-line py-5 md:grid-cols-[9rem_minmax(0,0.8fr)_minmax(0,1.6fr)] md:gap-6">
+                  <span class="font-mono text-xs text-muted tabular-nums md:pt-1">{item.period}</span>
+                  <h4 class="font-medium">{item.qualification}</h4>
+                  <p class="text-muted">{item.school}</p>
+                </li>
+              ))
+            }
+          </ol>
+
+          {
+            site.cv && (
+              <a
+                href={site.cv}
+                download
+                class="mt-8 inline-flex items-center gap-2 border border-line px-4 py-2 font-mono text-xs tracking-[0.14em] uppercase hover:border-fg"
+              >
+                Download CV <span aria-hidden="true">↓</span>
+              </a>
+            )
+          }
+        </DocSection>
+
+        <DocSection id="toolbox" number={4} title="Toolbox" component="Toolbox" file="src/config/site.ts">
+          <dl class="border-b border-line">
+            {
+              site.toolbox.map((group, i) => (
+                <div class="grid gap-2 border-t border-line py-5 md:grid-cols-[9rem_minmax(0,1fr)] md:gap-6">
+                  <dt class="font-mono text-xs tracking-[0.14em] text-muted uppercase md:pt-1">{group.group}</dt>
+                  <dd class:list={['leading-relaxed', i === 0 ? 'text-lg font-medium' : 'text-muted']}>
+                    {group.items.join(' · ')}
+                  </dd>
+                </div>
+              ))
+            }
+          </dl>
+        </DocSection>
+
+        <DocSection id="method" number={5} title="Method" component="Method" file="src/config/site.ts">
+          <ol class="grid gap-px border border-line bg-line sm:grid-cols-2">
+            {
+              site.method.principles.map((principle, i) => (
+                <li class="bg-bg p-6">
+                  <p class="font-mono text-xs text-accent">{String(i + 1).padStart(2, '0')}</p>
+                  <h3 class="mt-3 text-lg font-medium tracking-[-0.01em]">{principle.title}</h3>
+                  <p class="mt-2 leading-relaxed text-muted">{principle.text}</p>
+                </li>
+              ))
+            }
+          </ol>
+          <div class="mt-12 max-w-3xl">
+            <h3 class="font-mono text-xs tracking-[0.14em] text-accent uppercase">Working with AI</h3>
+            <p class="mt-3 text-lg leading-relaxed">{site.method.ai}</p>
+          </div>
+        </DocSection>
+
+        <DocSection id="contact" number={6} title="Contact" component="Contact" file="src/pages/index.astro">
+          <p class="max-w-xl text-lg text-muted">
+            {site.status.open ? 'I am open to new roles and interesting problems.' : 'Happy to talk about engineering, products or a role.'}{' '}
+            The fastest way to reach me is email.
+          </p>
+          <a
+            href={`mailto:${site.email}`}
+            data-xray-type
+            class="mt-8 inline-block text-[clamp(1.5rem,4vw,3rem)] font-medium tracking-[-0.03em] break-all underline decoration-accent decoration-2 underline-offset-[0.2em] transition-colors hover:text-accent sm:break-normal"
+          >
+            {site.email}
+          </a>
+          <ul class="mt-10 flex flex-wrap gap-x-8 gap-y-3 font-mono text-xs tracking-[0.14em] uppercase">
+            {
+              site.socials.map((link) => (
+                <li>
+                  <a href={link.href} target="_blank" rel="noopener noreferrer" class="text-muted hover:text-fg">
+                    {link.label} ↗
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </DocSection>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

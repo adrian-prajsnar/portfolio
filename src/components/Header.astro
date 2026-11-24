@@ -1,0 +1,62 @@
+---
+import { site } from '../config/site';
+
+const nav = [
+  { label: 'Index', href: '/#index' },
+  { label: 'Profile', href: '/#profile' },
+  { label: 'Background', href: '/#background' },
+  { label: 'Toolbox', href: '/#toolbox' },
+  { label: 'Method', href: '/#method' },
+  { label: 'Contact', href: '/#contact' },
+];
+---
+
+<header class="vt sticky top-0 z-50 border-b border-line bg-bg/85 backdrop-blur-md" style="--vt: site-header">
+  <div class="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
+    <a href="/" class="font-mono text-sm">
+      <span class="font-medium">{site.name}</span><span class="hidden text-muted sm:inline"> / Portfolio</span>
+    </a>
+
+    <nav aria-label="Main" class="hidden lg:block">
+      <ul class="flex gap-6 font-mono text-xs tracking-[0.14em] text-muted uppercase">
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.href} class="transition-colors hover:text-fg">
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        data-theme-toggle
+        class="xray-hide grid size-9 place-items-center rounded-full border border-line text-muted transition-colors hover:border-fg hover:text-fg"
+        aria-label="Toggle light and dark theme"
+      >
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"></path>
+        </svg>
+      </button>
+      <button
+        type="button"
+        data-xray-toggle
+        aria-pressed="false"
+        title="See how this page is built"
+        class="inline-flex h-9 items-center gap-2 rounded-full border border-line px-3.5 font-mono text-xs tracking-[0.14em] uppercase transition-colors hover:border-fg aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-fg"
+      >
+        <svg class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="13" height="13"></rect>
+          <path d="M1.5 6h13M6 1.5v13"></path>
+        </svg>
+        X-ray
+        <kbd class="hidden rounded-sm border border-current/30 px-1 text-[0.625rem] leading-4 sm:inline">X</kbd>
+      </button>
+    </div>
+  </div>
+</header>

@@ -1,0 +1,31 @@
+---
+/**
+ * Annotation shown in X-ray mode. Place it inside an element marked
+ * `data-xray-target`; the size is measured in the browser on activation.
+ */
+import { site } from '../config/site';
+import { lastRevision } from '../lib/git';
+
+interface Props {
+  /** Component or page name shown in the tag. */
+  component: string;
+  /** Source path relative to the project root, used for the revision and source link. */
+  file: string;
+  /** What client-side JavaScript this part of the page ships. */
+  js?: string;
+  /** Place the tag inside the top edge, for elements directly under the sticky header. */
+  inset?: boolean;
+}
+
+const { component, file, js = 'none', inset = false } = Astro.props;
+const revision = lastRevision(file);
+const sourceHref = site.sourceRepo ? `${site.sourceRepo}/blob/${site.sourceBranch}/${file}` : null;
+---
+
+<p class:list={['xray-tag', inset && 'xray-tag-inset']}>
+  <span>&lt;{component} /&gt;</span>
+  <span data-xray-size>—</span>
+  <span>JS: {js}</span>
+  {revision && <span>rev {revision.hash} · {revision.date}</span>}
+  {sourceHref ? <a href={sourceHref}>{file} ↗</a> : <span>{file}</span>}
+</p>

@@ -1,0 +1,70 @@
+---
+title: Call Center Reservations
+summary: I lead frontend work on reservation management in a Call Center module for upscale US vacation resorts.
+problem: Agents change bookings, rooms, add-ons and payments while guests wait on the line, under strict business rules and permissions.
+outcome: Complex reservation, payment and refund workflows, with role-based restrictions enforced in the interface.
+year: 2026
+role: Frontend lead
+domain: Hospitality
+context: GuestSage
+status: In progress
+stack: [React, TypeScript, ASP.NET, Vitest, React Testing Library]
+order: 2
+tint: oklch(0.6 0.13 230)
+---
+
+import Walkthrough from '../../components/doc/Walkthrough.astro';
+import Step from '../../components/doc/Step.astro';
+import Note from '../../components/doc/Note.astro';
+
+## Context
+
+Call-center agents at large, upscale vacation resorts in the US handle guests’ reservations by phone. Every change can affect availability, pricing and payments, and not every agent is allowed to make every change.
+
+<Note label="Confidentiality">
+  Client names, screenshots and internal implementation details are omitted.
+</Note>
+
+## Problem
+
+The workflows are operationally complex: a single call can involve rescheduling a stay, switching rooms, adding extras and issuing a refund. The interface has to guide the agent through it quickly while enforcing business rules and permissions correctly.
+
+## What I work on
+
+<Walkthrough
+  title="One reservation change, start to finish"
+  nodes={[
+    { id: 'agent', label: 'Agent on call', x: 60, y: 45, step: 1 },
+    { id: 'ui', label: 'Reservation UI', x: 210, y: 45, step: 2, highlight: true },
+    { id: 'rules', label: 'Business rules', x: 60, y: 140, step: 3 },
+    { id: 'perms', label: 'Permissions', x: 210, y: 140, step: 3 },
+    { id: 'api', label: 'ASP.NET API', x: 350, y: 140, step: 4 },
+    { id: 'payments', label: 'Payments', x: 210, y: 235, step: 4 },
+    { id: 'data', label: 'Reservations', x: 350, y: 235, step: 4 },
+  ]}
+  edges={[
+    { from: 'agent', to: 'ui', step: 2, label: 'change' },
+    { from: 'ui', to: 'rules', step: 3, label: 'validate' },
+    { from: 'ui', to: 'perms', step: 3, label: 'role' },
+    { from: 'perms', to: 'api', step: 4 },
+    { from: 'api', to: 'payments', step: 4 },
+    { from: 'api', to: 'data', step: 4, label: 'sync' },
+  ]}
+>
+  <Step n={1} title="A guest is on the line">
+    One call can mean rescheduling a stay, switching rooms, adding extras and issuing a refund, while the guest waits.
+  </Step>
+  <Step n={2} title="One screen for the whole change">
+    Agents create, modify, cancel and reschedule reservations, and manage rooms, guests, add-ons and rate plans. Booking summaries show the pricing difference before anything is saved.
+  </Step>
+  <Step n={3} title="Rules before requests">
+    Complex forms validate business rules, and role-based permissions restrict which changes each agent can make, enforced in the interface.
+  </Step>
+  <Step n={4} title="Kept in sync">
+    Reservation and customer data stay in sync with the API, including payments, refunds, transaction details and payment-status reporting.
+  </Step>
+</Walkthrough>
+
+## Approach
+
+I lead the frontend side of the module: structuring complex forms, agreeing API contracts with backend developers, tracing data flows when something does not line up, and designing UX for scenarios where a mistake costs the guest money.

@@ -1,0 +1,28 @@
+---
+import { site } from '../config/site';
+import { buildInfo } from '../lib/build';
+import XrayTag from './XrayTag.astro';
+---
+
+<footer class="border-t border-line">
+  <div
+    data-xray-target
+    class="mx-auto grid max-w-7xl gap-8 px-4 py-12 font-mono text-xs text-muted sm:px-8 md:grid-cols-12 md:gap-x-8"
+  >
+    <XrayTag component="Footer" file="src/components/Footer.astro" />
+    <div class="md:col-span-3">
+      <p class="tracking-[0.14em] text-fg uppercase">Colophon</p>
+    </div>
+    <div class="space-y-2 leading-relaxed md:col-span-6">
+      <p>Set in IBM Plex Sans and IBM Plex Mono. Static HTML built with Astro; no framework runtime.</p>
+      <p>
+        Every page can explain how it is built: press <kbd class="rounded-sm border border-line px-1 text-fg">X</kbd> or use
+        the X-ray button.
+      </p>
+    </div>
+    <div class="space-y-2 md:col-span-3 md:text-right">
+      <p>© {new Date().getFullYear()} {site.name}</p>
+      <p>Revised {buildInfo.date}{buildInfo.revision && ` · ${buildInfo.revision.hash}`}</p>
+    </div>
+  </div>
+</footer>

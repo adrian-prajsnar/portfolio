@@ -1,0 +1,25 @@
+---
+import XrayTag from './XrayTag.astro';
+
+interface Props {
+  id: string;
+  number: number;
+  title: string;
+  /** Shown in X-ray mode. */
+  component: string;
+  file: string;
+  js?: string;
+}
+
+const { id, number, title, component, file, js } = Astro.props;
+---
+
+<section id={id} data-doc-section data-xray-target class="border-t border-line pt-5 pb-20 md:pb-28">
+  <XrayTag component={component} file={file} js={js} />
+  <h2 data-xray-type class="text-2xl font-medium tracking-[-0.02em] md:text-3xl">
+    <span class="mr-4 align-[0.3em] font-mono text-sm text-accent">§{number}</span>{title}
+  </h2>
+  <div class="mt-10">
+    <slot />
+  </div>
+</section>

@@ -1,0 +1,123 @@
+---
+/**
+ * First visit only: a band sweeps once across the document head and shows it
+ * in X-ray inside the band, then leaves the page exactly as it was. Purely
+ * decorative (aria-hidden, no pointer events); the head script in BaseLayout
+ * decides whether it plays and cancels it on any input.
+ *
+ * The blueprint colours come from a difference blend over the real page, so no
+ * content is duplicated: paper turns blueprint blue and ink turns amber.
+ */
+import { buildInfo } from '../lib/build';
+
+const stamp = buildInfo.revision ? `rev ${buildInfo.revision.hash}` : `built ${buildInfo.date}`;
+---
+
+<div class="scan" aria-hidden="true">
+  <div class="scan-tint"></div>
+  <div class="scan-notes font-mono">
+    <span class="note note-tag">&lt;DocumentHead /&gt; · src/pages/index.astro · JS: none · {stamp}</span>
+    <span class="note note-call">X-ray · press X</span>
+    <span class="dim dim-h"></span>
+  </div>
+</div>
+
+<style>
+  .scan {
+    display: none;
+  }
+
+  :global(:root[data-arrival='first']) .scan {
+    display: block;
+    /* No z-index: a stacking context here would isolate the blend from the page. */
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .scan-tint,
+  .scan-notes {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 100% 0 0);
+    animation: scan-sweep 760ms linear 820ms both;
+  }
+
+  /* |page − tint|: paper becomes blueprint blue, ink becomes amber. */
+  .scan-tint {
+    --tint: oklch(0.88 0.11 88);
+    background-color: var(--tint);
+    background-image:
+      linear-gradient(to right, oklch(0.5 0.08 258 / 0.5) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(0.5 0.08 258 / 0.5) 1px, transparent 1px);
+    background-size: 16px 16px;
+    mix-blend-mode: difference;
+  }
+  :global(:root[data-theme='dark']) .scan-tint {
+    --tint: oklch(0.42 0.13 258);
+  }
+
+  .scan-notes {
+    color: oklch(0.86 0.15 75);
+    font-size: 0.6875rem;
+    outline: 1px dashed oklch(0.86 0.15 75);
+    outline-offset: -1px;
+  }
+
+  .note {
+    position: absolute;
+    white-space: nowrap;
+    padding: 0.125rem 0.5rem;
+  }
+  .note-tag {
+    top: 0.75rem;
+    right: 0;
+    background: oklch(0.86 0.15 75);
+    color: oklch(0.3 0.1 258);
+  }
+  .note-call {
+    bottom: 1rem;
+    left: 50%;
+    translate: -50% 0;
+    border: 1px solid currentColor;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .dim-h {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 2.75rem;
+    border-top: 1px solid currentColor;
+  }
+  .dim-h::before,
+  .dim-h::after {
+    content: '';
+    position: absolute;
+    top: -5px;
+    height: 9px;
+    border-left: 1px solid currentColor;
+  }
+  .dim-h::before {
+    left: 0;
+  }
+  .dim-h::after {
+    right: 0;
+  }
+
+  /* A band about a fifth of the head's width travels from left to right. */
+  @keyframes scan-sweep {
+    0% {
+      clip-path: inset(0 100% 0 0);
+    }
+    18% {
+      clip-path: inset(0 78% 0 0);
+    }
+    82% {
+      clip-path: inset(0 0 0 78%);
+    }
+    100% {
+      clip-path: inset(0 0 0 100%);
+    }
+  }
+</style>

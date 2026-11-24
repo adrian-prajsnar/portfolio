@@ -1,0 +1,117 @@
+---
+/**
+ * Document contents with a minimap: a scaled silhouette of the page showing
+ * every section and the part currently on screen. Without JavaScript it is a
+ * plain list of links.
+ */
+interface Props {
+  items: { id: string; label: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav aria-label="Contents" data-docnav class="sticky top-24">
+  <p class="font-mono text-xs tracking-[0.14em] text-muted uppercase">Contents</p>
+  <ol class="mt-4 space-y-2 text-sm">
+    {
+      items.map((item, i) => (
+        <li>
+          <a
+            href={`#${item.id}`}
+            data-docnav-link
+            class="group flex gap-3 text-muted transition-colors hover:text-fg aria-[current=true]:text-fg"
+          >
+            <span class="w-5 shrink-0 font-mono text-accent">{i + 1}</span>
+            <span class="group-aria-[current=true]:underline group-aria-[current=true]:decoration-accent group-aria-[current=true]:underline-offset-4">
+              {item.label}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+
+  <div aria-hidden="true" class="mt-8 hidden [.js_&]:block">
+    <div data-minimap class="relative h-44 w-20 cursor-pointer border border-line bg-surface/50">
+      <div data-minimap-blocks></div>
+      <div data-minimap-thumb class="absolute inset-x-[-3px] border border-accent bg-accent/10"></div>
+    </div>
+    <p class="mt-2 font-mono text-[0.6875rem] text-muted"><span data-minimap-progress>0</span>% read</p>
+  </div>
+</nav>
+
+<script>
+  function initDocNav(nav: HTMLElement) {
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>('[data-docnav-link]')];
+    const sections = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+    const map = nav.querySelector<HTMLElement>('[data-minimap]');
+    const blocks = nav.querySelector<HTMLElement>('[data-minimap-blocks]');
+    const thumb = nav.querySelector<HTMLElement>('[data-minimap-thumb]');
+    const progress = nav.querySelector<HTMLElement>('[data-minimap-progress]');
+    if (!map || !blocks || !thumb || !progress) return;
+
+    const blockEls = sections.map((_, i) => {
+      const block = document.createElement('div');
+      block.className =
+        'absolute inset-x-1.5 flex items-start bg-fg/10 px-1 font-mono text-[0.5625rem] leading-3 text-muted data-active:bg-accent/40 data-active:text-fg';
+      block.textContent = String(i + 1);
+      blocks.append(block);
+      return block;
+    });
+
+    let frame = 0;
+
+    function layout() {
+      const docHeight = document.documentElement.scrollHeight;
+      const scale = map!.clientHeight / docHeight;
+      const topOf = (el: Element) => el.getBoundingClientRect().top + scrollY;
+      sections.forEach((section, i) => {
+        if (!section) return;
+        const top = topOf(section);
+        // A section runs until the next one starts. Targets may be headings rather
+        // than wrappers, so the last one runs to the end of its container.
+        const next = sections[i + 1];
+        const container = section.parentElement;
+        const bottom = next
+          ? topOf(next)
+          : Math.max(top + section.offsetHeight, container ? topOf(container) + container.offsetHeight : 0);
+        blockEls[i].style.top = `${top * scale}px`;
+        blockEls[i].style.height = `${Math.max((bottom - top) * scale - 2, 3)}px`;
+      });
+      update();
+    }
+
+    function update() {
+      frame = 0;
+      const docHeight = document.documentElement.scrollHeight;
+      const scale = map!.clientHeight / docHeight;
+      thumb!.style.top = `${scrollY * scale}px`;
+      thumb!.style.height = `${innerHeight * scale}px`;
+      const maxScroll = docHeight - innerHeight;
+      progress!.textContent = String(maxScroll > 0 ? Math.round((scrollY / maxScroll) * 100) : 100);
+
+      // The current section is the last one whose top has passed a third of the viewport.
+      let current = -1;
+      sections.forEach((section, i) => {
+        if (section && section.getBoundingClientRect().top < innerHeight / 3) current = i;
+      });
+      links.forEach((link, i) => {
+        if (i === current) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+        blockEls[i].toggleAttribute('data-active', i === current);
+      });
+    }
+
+    addEventListener('scroll', () => (frame ||= requestAnimationFrame(update)), { passive: true });
+    new ResizeObserver(layout).observe(document.body);
+
+    map.addEventListener('click', (event) => {
+      const rect = map.getBoundingClientRect();
+      const fraction = (event.clientY - rect.top) / rect.height;
+      scrollTo({ top: fraction * document.documentElement.scrollHeight - innerHeight / 2 });
+    });
+  }
+
+  for (const nav of document.querySelectorAll<HTMLElement>('[data-docnav]')) initDocNav(nav);
+</script>
