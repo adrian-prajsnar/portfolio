@@ -9,23 +9,59 @@ export interface SocialLink {
   href: string;
 }
 
+type Month = '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09' | '10' | '11' | '12';
+
+/**
+ * A year ("2021") or a year and month ("2025-11"), as in ISO 8601. The build
+ * also checks the format (src/lib/format.ts), since the type cannot pin the year.
+ */
+export type PartialDate = `${number}` | `${number}-${Month}`;
+
+/** `end` is left out while the period is ongoing. */
+export interface Period {
+  start: PartialDate;
+  end?: PartialDate;
+}
+
 export interface ExperienceItem {
   company: string;
   role: string;
-  period: string;
+  period: Period;
   summary: string;
 }
 
 export interface EducationItem {
   school: string;
-  qualification: string;
-  period: string;
+  /** Kind of qualification, e.g. "Bachelor’s degree". */
+  studyType: string;
+  /** Field of study; left out when the qualification names it already (e.g. "IT Technician"). */
+  area?: string;
+  period: Period;
 }
 
+export interface Language {
+  language: string;
+  /** CEFR level, e.g. "B2"; left out for a native language. */
+  fluency?: string;
+}
+
+const givenName = 'Adrian';
+const familyName = 'Prajsnar';
+
 export const site = {
-  name: 'Adrian Prajsnar',
+  /** Full name as displayed. The parts are kept for the vCard and the email greeting. */
+  name: `${givenName} ${familyName}`,
+  givenName,
+  familyName,
   role: 'Software Engineer',
-  location: 'Kraków, Poland',
+  location: {
+    city: 'Kraków',
+    country: 'Poland',
+    /** ISO 3166-1 alpha-2, for structured data. */
+    countryCode: 'PL',
+    /** Shown to readers as is; not an IANA time zone ID. */
+    timezoneLabel: 'Central European Time',
+  },
   /**
    * Document status line. `open: true` adds the accent dot and switches the
    * contact copy to "open to new roles".
@@ -58,7 +94,6 @@ export const site = {
     facts: [
       { label: 'Commercial experience', value: 'Since 2024' },
       { label: 'Industries', value: 'Hospitality, banking, B2B' },
-      { label: 'Languages', value: 'Polish, English (B2)' },
     ],
     offTheClock:
       'I have played football since childhood and now play in a regional league in Kraków. I also go to the gym, run and cycle, and I enjoy reading and learning new things.',
@@ -68,21 +103,21 @@ export const site = {
     {
       company: 'GuestSage',
       role: 'Software Engineer',
-      period: '11/2025 — now',
+      period: { start: '2025-11' },
       summary:
         'Hospitality software for large hotels in Poland and upscale US vacation resorts. I own the frontend of a Revenue Management System, lead frontend work on Call Center reservation management, shape architecture with the backend team and pick up ASP.NET tasks.',
     },
     {
       company: 'TUATARA',
       role: 'Junior Software Engineer',
-      period: '01/2025 — 10/2025',
+      period: { start: '2025-01', end: '2025-10' },
       summary:
         'Leasing software for one of Poland’s largest banks, in a pnpm/Turborepo monorepo of microservices. Built a Node.js connector that automates applicant risk checks and approval routing, and shipped React, GraphQL and Camunda features.',
     },
     {
       company: 'Freelance',
       role: 'Software Engineer, part-time',
-      period: '01/2024 — 12/2025',
+      period: { start: '2024-01', end: '2025-12' },
       summary:
         'Built and shipped a full-stack Next.js e-commerce store that is live and selling, and the entire frontend of a B2B machine-learning analytics platform.',
     },
@@ -91,15 +126,18 @@ export const site = {
   education: [
     {
       school: 'University of the National Education Commission, Kraków',
-      qualification: 'Bachelor’s degree, Social Economy',
-      period: '2021 — 2024',
+      studyType: 'Bachelor’s degree',
+      area: 'Social Economy',
+      period: { start: '2021', end: '2024' },
     },
     {
       school: 'Technical Electrical School No. 8, Kraków',
-      qualification: 'IT Technician',
-      period: '2015 — 2019',
+      studyType: 'IT Technician',
+      period: { start: '2015', end: '2019' },
     },
   ] satisfies EducationItem[],
+
+  languages: [{ language: 'Polish' }, { language: 'English', fluency: 'B2' }] satisfies Language[],
 
   /** Grouped skills; the first group is what I use daily, the rest supports it. */
   toolbox: [

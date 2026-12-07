@@ -1,5 +1,9 @@
 // The initial theme is applied by an inline script in BaseLayout before paint;
 // this only handles the toggle button.
+
+// A module, so its top-level names stay its own (xray.ts declares the same ones).
+export {};
+
 const root = document.documentElement;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 

@@ -6,6 +6,8 @@
  */
 import type { CollectionEntry } from 'astro:content';
 import { projectDomains } from '../content.config';
+import { formatSheetNumber } from '../lib/format';
+import { projectPath } from '../lib/projects';
 import { href } from '../lib/url';
 
 interface Props {
@@ -43,7 +45,7 @@ const placed = projects.map((project, i) => {
   if (lane === -1) lane = lanes.length;
   lanes[lane] = left + width;
   lanesByDomain.set(domain, lanes);
-  return { project, number: String(i + 1).padStart(2, '0'), x: xOf(year), width, domain, lane };
+  return { project, number: formatSheetNumber(i + 1), x: xOf(year), width, domain, lane };
 });
 const laneCount = Math.max(...[...lanesByDomain.values()].map((lanes) => lanes.length));
 const rows = placed.map((row) => {
@@ -90,7 +92,7 @@ const yearTicks = [...new Set(years)].sort((a, b) => a - b);
       {
         rows.map(({ project, number, x, y, stack, width }) => (
           <li data-row class="index-row" style={`--x: ${x}; --y: ${y}; --k: ${stack}; --w: ${Math.round(width)}px`}>
-            <a href={href(`/projects/${project.id}/`)} class="index-link">
+            <a href={href(projectPath(project.id))} class="index-link">
               <span class="index-no font-mono text-xs text-accent">{number}</span>
               <span class="index-project">
                 <span class="index-title flex items-center gap-3">

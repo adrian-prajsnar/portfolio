@@ -7,7 +7,7 @@ import { authorParts } from '../lib/author';
   {
     authorParts.map((part, i) => (
       <li class="part flex gap-3" data-part-row={part.n} style={`--b:${i}`}>
-        <span class="part-n" aria-hidden="true">{part.n}</span>
+        <span class="parts-balloon" aria-hidden="true">{part.n}</span>
         <span class="min-w-0">
           <span class="block text-[0.625rem] tracking-[0.14em] text-muted uppercase">{part.label}</span>
           <span class="mt-1 flex items-center gap-2 text-fg">
@@ -21,17 +21,9 @@ import { authorParts } from '../lib/author';
 </ol>
 
 <style>
-  .part-n {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 1.25rem;
-    height: 1.25rem;
-    border: 1px solid var(--accent);
-    border-radius: 999px;
-    color: var(--accent);
-    font-family: var(--font-iso);
-    font-size: 0.625rem;
+  /* Highlighted together with its balloon on the drawing (AuthorFigure). */
+  .parts-balloon {
+    transition: background-color 150ms, color 150ms;
   }
 
   /* Arrives with the balloons on the drawing (see AuthorFigure). */

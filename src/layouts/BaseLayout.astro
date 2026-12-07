@@ -6,29 +6,35 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import XrayLayer from '../components/XrayLayer.astro';
 import { buildInfo } from '../lib/build';
+import { palette } from '../lib/palette';
+import { getSheets, previewImagePath } from '../lib/sheets';
 import { href, pagePath } from '../lib/url';
 
 interface Props {
   /** Page title; the site name is appended automatically. */
   title?: string;
   description?: string;
-  /** Absolute or base-relative URL of a 1200×630 social preview image. */
-  image?: string;
   type?: 'website' | 'article';
   /** schema.org data for the page, emitted as JSON-LD. */
   jsonLd?: object;
 }
 
-const { title, description = site.description, image, type = 'website', jsonLd } = Astro.props;
+const { title, description = site.description, type = 'website', jsonLd } = Astro.props;
 
 const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.role}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-// Every page gets a blueprint preview card generated at build time (src/pages/og/).
+// Each sheet has a blueprint preview card generated at build time (src/pages/og/);
+// pages outside the drawing set, such as the 404, use the home page's card.
 const path = pagePath(Astro.url.pathname);
-const ogPath = href(path === '/' ? '/og/index.png' : `/og${path.replace(/\/$/, '')}.png`);
-const imageUrl = new URL(image ?? ogPath, Astro.site).href;
+const isSheet = (await getSheets()).some((sheet) => sheet.path === path);
+const imageUrl = new URL(href(previewImagePath(isSheet ? path : '/')), Astro.site).href;
 // Escaped so text in the data can never close the script element.
 const jsonLdText = jsonLd && JSON.stringify(jsonLd).replaceAll('<', '\\u003c');
+// Prerender this site's pages (under `base`) when a link is hovered or pressed, but
+// not other projects on the same origin, nor downloads such as the vCard.
+const speculationRules = JSON.stringify({
+  prerender: [{ where: { and: [{ href_matches: href('/*') }, { not: { selector_matches: '[download]' } }] }, eagerness: 'moderate' }],
+});
 ---
 
 <!doctype html>
@@ -56,15 +62,11 @@ const jsonLdText = jsonLd && JSON.stringify(jsonLd).replaceAll('<', '\\u003c');
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content={palette.paper} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={palette.darkPaper} media="(prefers-color-scheme: dark)" />
 
-    <!-- Prerender same-site pages when a link is hovered or pressed (Chromium; ignored elsewhere). -->
-    <script type="speculationrules" is:inline>
-      {
-        "prerender": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }]
-      }
-    </script>
+    <!-- Speculation Rules: Chromium only; ignored elsewhere. -->
+    <script type="speculationrules" is:inline set:html={speculationRules} />
 
     <Font cssVariable="--font-plex-sans" preload />
     <Font cssVariable="--font-plex-mono" />
@@ -133,7 +135,7 @@ const jsonLdText = jsonLd && JSON.stringify(jsonLd).replaceAll('<', '\\u003c');
     </script>
 
     <!-- For reviewers who open the console: one note per browser tab. -->
-    <script is:inline define:vars={{ email: site.email, repo: site.sourceRepo }}>
+    <script is:inline define:vars={{ email: site.email, repo: site.sourceRepo, accent: palette.accent }}>
       try {
         if (!sessionStorage.getItem('reviewer-note')) {
           sessionStorage.setItem('reviewer-note', '1');
@@ -141,7 +143,7 @@ const jsonLdText = jsonLd && JSON.stringify(jsonLd).replaceAll('<', '\\u003c');
             '%cNOTE TO REVIEWER%c\nThis page is drawn as an engineering document. Press X, or add ?xray to any URL, to see how it is built: components, JavaScript shipped, page weight and accessibility checks.' +
               (repo ? `\nSource: ${repo}` : '') +
               `\nContact: ${email}`,
-            'font: 600 11px monospace; letter-spacing: .14em; color: #d9531e',
+            `font: 600 11px monospace; letter-spacing: .14em; color: ${accent}`,
             'font: 12px/1.6 monospace',
           );
         }

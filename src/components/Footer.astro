@@ -1,5 +1,6 @@
 ---
 import { site } from '../config/site';
+import { authorInitials } from '../lib/author';
 import { buildInfo } from '../lib/build';
 import { revisionHistory } from '../lib/git';
 import { href } from '../lib/url';
@@ -99,10 +100,7 @@ const generalNotes = [
                   <td class="py-1.5 pr-3 whitespace-nowrap tabular-nums">{revision.date}</td>
                   <td class="py-1.5 pr-3 text-fg">{revision.change}</td>
                   <td class="py-1.5" title={site.name}>
-                    {site.name
-                      .split(' ')
-                      .map((part) => part[0])
-                      .join('')}
+                    {authorInitials}
                   </td>
                 </tr>
               ))}

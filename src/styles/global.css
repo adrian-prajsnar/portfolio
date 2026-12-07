@@ -51,7 +51,6 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
-  --radius-doc: var(--radius);
   --font-sans: var(--font-plex-sans);
   --font-mono: var(--font-plex-mono);
   --font-iso: "osifont", var(--font-plex-mono);
@@ -384,6 +383,12 @@ a[href][class*="underline"]:hover,
   margin-top: 1.25rem;
 }
 
+/* Wide figures (Exploded, SectionCut, Replica, Walkthrough) leave the text
+   measure and get more room above and below. */
+.prose-doc > .doc-wide {
+  margin-block: 3rem;
+}
+
 .prose-doc h2 {
   counter-increment: doc-h2;
   margin-top: 4rem;
@@ -686,34 +691,30 @@ a[href][class*="underline"]:hover,
 }
 
 /* ------------------------------------------------------------------
-   Fig. 0: a balloon and its parts-list row highlight each other on hover.
-   Pure CSS; the parts list stays the accessible source of the same facts.
+   Drawing parts shared by several figures
 ------------------------------------------------------------------- */
-.balloon circle:not([fill]) {
-  pointer-events: all;
+
+/* Numbered balloon at the start of a parts-list row (Fig. 0, Exploded). */
+.parts-balloon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-family: var(--font-iso);
+  font-size: 0.625rem;
 }
-.balloon :is(circle, line, text),
-[data-part-row] .part-n {
-  transition: fill 150ms, stroke-width 150ms, background-color 150ms, color 150ms;
-}
-.doc-head:has([data-part-row="1"]:hover, [data-balloon="1"]:hover) [data-balloon="1"] circle:not([fill]),
-.doc-head:has([data-part-row="2"]:hover, [data-balloon="2"]:hover) [data-balloon="2"] circle:not([fill]),
-.doc-head:has([data-part-row="3"]:hover, [data-balloon="3"]:hover) [data-balloon="3"] circle:not([fill]) {
-  fill: var(--accent);
-}
-.doc-head:has([data-part-row="1"]:hover, [data-balloon="1"]:hover) [data-balloon="1"] text,
-.doc-head:has([data-part-row="2"]:hover, [data-balloon="2"]:hover) [data-balloon="2"] text,
-.doc-head:has([data-part-row="3"]:hover, [data-balloon="3"]:hover) [data-balloon="3"] text {
-  fill: var(--accent-fg);
-}
-.doc-head:has([data-part-row="1"]:hover, [data-balloon="1"]:hover) [data-balloon="1"] line,
-.doc-head:has([data-part-row="2"]:hover, [data-balloon="2"]:hover) [data-balloon="2"] line,
-.doc-head:has([data-part-row="3"]:hover, [data-balloon="3"]:hover) [data-balloon="3"] line {
-  stroke-width: 2;
-}
-.doc-head:has([data-part-row="1"]:hover, [data-balloon="1"]:hover) [data-part-row="1"] .part-n,
-.doc-head:has([data-part-row="2"]:hover, [data-balloon="2"]:hover) [data-part-row="2"] .part-n,
-.doc-head:has([data-part-row="3"]:hover, [data-balloon="3"]:hover) [data-part-row="3"] .part-n {
-  background: var(--accent);
-  color: var(--accent-fg);
+
+/* Caption strip along the bottom edge of a figure (Exploded, SectionCut, Replica). */
+.figure-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.625rem 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
 }

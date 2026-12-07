@@ -6,7 +6,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import ChangeNotices from '../../components/ChangeNotices.astro';
 import DocNav from '../../components/DocNav.astro';
 import XrayTag from '../../components/XrayTag.astro';
-import { getProjects } from '../../lib/projects';
+import { formatSheetNumber } from '../../lib/format';
+import { getProjects, projectPath } from '../../lib/projects';
 import { href } from '../../lib/url';
 
 export const getStaticPaths = (async () => {
@@ -20,7 +21,7 @@ export const getStaticPaths = (async () => {
 const { project, number, total, next } = Astro.props;
 const { title, summary, problem, outcome, year, role, context, status, domain, stack, links, cover, coverAlt, tint, decisions, hindsight, assistance } =
   project.data;
-const sheet = String(number).padStart(2, '0');
+const sheet = formatSheetNumber(number);
 const { Content, headings } = await render(project);
 
 const toc = headings.filter((h) => h.depth === 2).map((h) => ({ id: h.slug, label: h.text }));
@@ -48,7 +49,7 @@ const tldr = [
       <p class="no-print font-mono text-xs tracking-[0.14em] text-muted uppercase md:col-span-3 md:pt-3">
         <a href={href('/#index')} class="hover:text-fg">← Index</a>
         <span class="mx-2">/</span>
-        <span class="text-accent">{String(number).padStart(2, '0')}</span>
+        <span class="text-accent">{sheet}</span>
       </p>
       <div class="md:col-span-9">
         <p class="font-mono text-xs tracking-[0.14em] text-muted uppercase">Case study · {status}</p>
@@ -115,7 +116,7 @@ const tldr = [
                     {
                       stack.map((part, i) => (
                         <li class="flex gap-3 border-b border-line py-2">
-                          <span class="text-[var(--tint)] tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+                          <span class="text-[var(--tint)] tabular-nums">{formatSheetNumber(i + 1)}</span>
                           <span class="text-fg">{part}</span>
                         </li>
                       ))
@@ -133,7 +134,7 @@ const tldr = [
                 <span class="spec-cell"><span class="text-muted">Drawing</span> {title}</span>
                 <span class="spec-cell"><span class="text-muted">For</span> {context}</span>
                 <span class="spec-cell"><span class="text-muted">Year</span> {year}</span>
-                <span class="spec-cell"><span class="text-muted">Sheet</span> {sheet} of {String(total).padStart(2, '0')}</span>
+                <span class="spec-cell"><span class="text-muted">Sheet</span> {sheet} of {formatSheetNumber(total)}</span>
               </figcaption>
             </figure>
           )
@@ -167,7 +168,7 @@ const tldr = [
 
   {
     next && next.id !== project.id && (
-      <a href={href(`/projects/${next.id}/`)} class="group block border-t border-line">
+      <a href={href(projectPath(next.id))} class="group block border-t border-line">
         <div class="mx-auto grid max-w-7xl gap-x-8 px-4 py-16 sm:px-8 md:grid-cols-12">
           <p class="font-mono text-xs tracking-[0.14em] text-muted uppercase md:col-span-3 md:pt-4">Next in index</p>
           <p class="text-[clamp(2rem,5vw,4rem)] leading-none font-medium tracking-[-0.04em] transition-colors group-hover:text-accent md:col-span-9">

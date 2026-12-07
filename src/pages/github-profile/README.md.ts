@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
 import { site } from '../../config/site';
 import { buildInfo } from '../../lib/build';
-import { getProjects } from '../../lib/projects';
+import { formatLocation, formatSheetNumber } from '../../lib/format';
+import { getProjects, projectPath } from '../../lib/projects';
 import { href } from '../../lib/url';
 
 /**
@@ -14,14 +15,14 @@ export const GET: APIRoute = async ({ site: origin }) => {
   const url = (path: string) => new URL(href(path), origin).href;
   const projects = (await getProjects()).slice(0, 3);
   // Table cells: a pipe would end the cell early.
-  const cell = (text: string) => text.replaceAll('|', '\|');
+  const cell = (text: string) => text.replaceAll('|', '\\|');
 
   const lines = [
     `<!-- Generated from ${site.sourceRepo ?? 'the portfolio'} (src/pages/github-profile/README.md.ts). Edit the site data, not this file. -->`,
     '',
     `# ${site.name}`,
     '',
-    `**${site.role}** · ${site.location} · ${site.status.label}`,
+    `**${site.role}** · ${formatLocation(site.location)} · ${site.status.label}`,
     '',
     site.abstract,
     '',
@@ -29,7 +30,7 @@ export const GET: APIRoute = async ({ site: origin }) => {
     '| :-- | :------ | :----- |',
     ...projects.map(
       (project, i) =>
-        `| ${String(i + 1).padStart(2, '0')} | [${cell(project.data.title)}](${url(`/projects/${project.id}/`)}) · ${cell(project.data.context)}, ${project.data.year} | ${cell(project.data.outcome)} |`,
+        `| ${formatSheetNumber(i + 1)} | [${cell(project.data.title)}](${url(projectPath(project.id))}) · ${cell(project.data.context)}, ${project.data.year} | ${cell(project.data.outcome)} |`,
     ),
     '',
     `**Stack:** ${site.primaryStack.join(' · ')}`,

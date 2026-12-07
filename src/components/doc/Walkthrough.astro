@@ -6,6 +6,8 @@
  *
  * Coordinates are in a 400 × 260 canvas; x/y are the centre of each node.
  */
+import { slugify } from '../../lib/slug';
+
 interface DiagramNode {
   id: string;
   label: string;
@@ -53,7 +55,7 @@ const paths = edges.map((edge) => {
   return { ...edge, start, end, mid: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 } };
 });
 
-const titleId = `wt-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+const titleId = `wt-${slugify(title)}`;
 ---
 
 <div class="doc-wide walkthrough" data-walkthrough>
@@ -134,7 +136,6 @@ const titleId = `wt-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   .walkthrough {
     display: grid;
     gap: 2rem;
-    margin-block: 3rem !important;
     padding-block: 2rem;
     border-block: 1px solid var(--line);
   }

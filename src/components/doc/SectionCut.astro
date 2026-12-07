@@ -7,6 +7,7 @@
  * needs no JavaScript; without :has() every section is listed in order.
  */
 import XrayTag from '../XrayTag.astro';
+import { slugify } from '../../lib/slug';
 
 interface Station {
   /** Layer name, e.g. "PostgREST". */
@@ -23,7 +24,7 @@ interface Props {
 }
 
 const { title, stations } = Astro.props;
-const name = `cut-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+const name = `cut-${slugify(title)}`;
 ---
 
 <figure class="doc-wide cut" data-xray-target style={`--n: ${stations.length}`}>
@@ -54,7 +55,7 @@ const name = `cut-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
       ))
     }
   </fieldset>
-  <figcaption class="cut-caption font-iso text-xs tracking-[0.14em] uppercase">
+  <figcaption class="figure-caption font-iso text-xs tracking-[0.14em] uppercase">
     <span>Fig. — Section A–A</span>
     <span>{title}</span>
     <span>Sample values</span>
@@ -63,7 +64,6 @@ const name = `cut-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
 <style>
   .cut {
-    margin-block: 3rem !important;
     border: 1px solid var(--line);
     font-family: var(--font-mono);
     font-size: 0.75rem;
@@ -218,14 +218,5 @@ const name = `cut-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     .cut-station + .cut-station .cut-view {
       margin-top: 0.5rem;
     }
-  }
-  .cut-caption {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.25rem 1rem;
-    padding: 0.625rem 1rem;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
   }
 </style>

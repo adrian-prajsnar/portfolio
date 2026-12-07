@@ -1,6 +1,6 @@
 /**
- * Page weight and layout shift, measured in the visitor's browser. Shared by
- * the document head's title block (always on) and the X-ray ledger.
+ * Page weight and layout shift, measured in the visitor's browser for the
+ * X-ray ledger (src/scripts/xray-inspect.ts).
  */
 
 const KB = 1024;

@@ -53,8 +53,10 @@ import { queries, schema } from '../../scripts/replica-data';
         }
       </div>
       <p class="mt-3 text-muted" data-query-note>{queries[0].note}</p>
-      <label class="sr-only" for="replica-sql">SQL to run</label>
-      <textarea id="replica-sql" class="replica-code replica-input mt-3" spellcheck="false" rows="11" data-sql>{queries[0].sql}</textarea>
+      <label class="mt-3 block">
+        <span class="sr-only">SQL to run</span>
+        <textarea class="replica-code replica-input" spellcheck="false" rows="11" data-sql>{queries[0].sql}</textarea>
+      </label>
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" class="replica-run" data-run>Boot engine and run</button>
         <button type="button" class="replica-tab" data-explain>Explain plan</button>
@@ -64,7 +66,7 @@ import { queries, schema } from '../../scripts/replica-data';
       <div class="replica-result mt-4" data-result aria-live="polite"></div>
     </div>
   </div>
-  <figcaption class="replica-caption">
+  <figcaption class="figure-caption">
     <span>Fig. — Replica of WeighWay’s <code>weight_entries</code> and <code>height_entries</code></span>
     <span>SQLite stand-in for Postgres · RLS not modelled</span>
   </figcaption>
@@ -189,7 +191,6 @@ import { queries, schema } from '../../scripts/replica-data';
 
 <style>
   .replica {
-    margin-block: 3rem !important;
     border: 1px solid var(--line);
     background: var(--bg);
   }
@@ -273,15 +274,6 @@ import { queries, schema } from '../../scripts/replica-data';
     border-left: 2px solid var(--accent);
     padding-left: 0.75rem;
     color: var(--fg);
-  }
-  .replica-caption {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.25rem 1rem;
-    padding: 0.625rem 1rem;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
   }
 
   /* No JS: static list. With JS: the console. */

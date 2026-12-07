@@ -6,6 +6,8 @@
  * anchor positioning is supported the view opens beside its balloon;
  * elsewhere the browser centres it.
  */
+import { slugify } from '../../lib/slug';
+
 interface Props {
   /** Detail letter, e.g. "B". */
   letter: string;
@@ -16,7 +18,8 @@ interface Props {
 }
 
 const { letter, scale, title } = Astro.props;
-const id = `detail-${letter.toLowerCase()}`;
+// The title is part of the id, so two details lettered alike on one page do not collide.
+const id = `detail-${slugify(letter)}-${slugify(title)}`;
 const anchor = `--${id}`;
 ---
 

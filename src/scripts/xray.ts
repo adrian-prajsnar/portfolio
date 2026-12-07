@@ -6,6 +6,9 @@
  * blueprint is drawn in on the grid it then shows. Measurements are loaded on first use from xray-inspect.ts so
  * visitors who never open X-ray never download that code.
  */
+// A module, so its top-level names stay its own (theme.ts declares the same ones).
+export {};
+
 const root = document.documentElement;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const SHORTCUT_KEY = 'xray-shortcut';
@@ -18,12 +21,17 @@ function isOn() {
   return root.dataset.xray === 'on';
 }
 
+// Kept in memory as well, so the shortcut can still be turned off for this page
+// when storage is blocked (WCAG 2.1.4 requires that it can be).
+let shortcutPreference: 'on' | 'off' = 'on';
+try {
+  if (localStorage.getItem(SHORTCUT_KEY) === 'off') shortcutPreference = 'off';
+} catch {
+  // Storage blocked: start from the default.
+}
+
 function shortcutEnabled() {
-  try {
-    return localStorage.getItem(SHORTCUT_KEY) !== 'off';
-  } catch {
-    return true;
-  }
+  return shortcutPreference !== 'off';
 }
 
 function syncButtons() {
@@ -79,6 +87,8 @@ async function inspect() {
 }
 
 let switches = 0;
+/** The transition in flight; a newer toggle skips the one before it. */
+let currentTransition: ViewTransition | null = null;
 
 /** `key`: triggered from the keyboard, so the shutter is near-instant. */
 function setXray(on: boolean, via: 'pointer' | 'key' = 'pointer') {
@@ -97,11 +107,22 @@ function setXray(on: boolean, via: 'pointer' | 'key' = 'pointer') {
     switches++;
     root.dataset.xrayTransition = '';
     const transition = document.startViewTransition(apply);
-    transition.ready.then(() => {
-      const { frames, total } = shutterFrames(columnMs, staggerMs, !on);
-      root.animate(frames, { duration: total, easing: 'linear', pseudoElement: '::view-transition-new(root)' });
+    currentTransition = transition;
+    transition.ready.then(
+      () => {
+        const { frames, total } = shutterFrames(columnMs, staggerMs, !on);
+        root.animate(frames, { duration: total, easing: 'linear', pseudoElement: '::view-transition-new(root)' });
+      },
+      () => {
+        // Skipped by a newer toggle before it started: there is nothing to animate.
+      },
+    );
+    transition.finished.finally(() => {
+      // A skipped transition settles while the newer one still needs the flag.
+      if (currentTransition !== transition) return;
+      currentTransition = null;
+      delete root.dataset.xrayTransition;
     });
-    transition.finished.finally(() => delete root.dataset.xrayTransition);
   }
 
   if (announcer) {
@@ -136,10 +157,11 @@ function syncShortcut() {
 }
 
 shortcutButton?.addEventListener('click', () => {
+  shortcutPreference = shortcutEnabled() ? 'off' : 'on';
   try {
-    localStorage.setItem(SHORTCUT_KEY, shortcutEnabled() ? 'off' : 'on');
+    localStorage.setItem(SHORTCUT_KEY, shortcutPreference);
   } catch {
-    // Storage blocked: the preference cannot be saved, so there is nothing to change.
+    // Storage blocked: the choice lasts for this page only.
   }
   syncShortcut();
 });

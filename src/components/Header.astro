@@ -1,15 +1,9 @@
 ---
 import { site } from '../config/site';
+import { homeSections } from '../lib/home-sections';
 import { href } from '../lib/url';
 
-const nav = [
-  { label: 'Index', href: href('/#index') },
-  { label: 'Profile', href: href('/#profile') },
-  { label: 'Background', href: href('/#background') },
-  { label: 'Toolbox', href: href('/#toolbox') },
-  { label: 'Method', href: href('/#method') },
-  { label: 'Contact', href: href('/#contact') },
-];
+const nav = homeSections.map((section) => ({ label: section.navLabel, href: href(`/#${section.id}`) }));
 ---
 
 <header data-site-header class="vt sticky top-0 z-50 border-b border-line bg-bg/85 backdrop-blur-md" style="--vt: site-header">

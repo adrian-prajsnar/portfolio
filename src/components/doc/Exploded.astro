@@ -11,6 +11,7 @@
  * the last one, which stays still while the others move.
  */
 import XrayTag from '../XrayTag.astro';
+import { slugify } from '../../lib/slug';
 
 interface Plate {
   label: string;
@@ -81,7 +82,7 @@ const detailAt = {
   x: ((base.detail[0] + DETAIL_R * Math.SQRT1_2) / VB_W) * 100,
   y: ((base.detail[1] - DETAIL_R * Math.SQRT1_2) / VB_H) * 100,
 };
-const titleId = `assy-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+const titleId = `assy-${slugify(title)}`;
 ---
 
 <figure class="doc-wide assy" data-xray-target>
@@ -126,7 +127,7 @@ const titleId = `assy-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
       {
         drawn.map((plate) => (
           <li>
-            <span class="assy-parts-n" aria-hidden="true">{plate.n}</span>
+            <span class="parts-balloon" aria-hidden="true">{plate.n}</span>
             <span>
               <span class="text-fg">{plate.label}</span>
               <span class="text-muted"> — {plate.note}</span>
@@ -136,7 +137,7 @@ const titleId = `assy-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
       }
     </ol>
   </div>
-  <figcaption class="assy-caption font-iso text-xs tracking-[0.14em] uppercase">
+  <figcaption class="figure-caption font-iso text-xs tracking-[0.14em] uppercase">
     <span>Fig. — Assy. dwg., exploded</span>
     <span>{title}</span>
     <span>Scale: NTS</span>
@@ -145,7 +146,6 @@ const titleId = `assy-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
 <style>
   .assy {
-    margin-block: 3rem !important;
     border: 1px solid var(--line);
   }
   .assy-sheet {
@@ -242,27 +242,6 @@ const titleId = `assy-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   .assy-parts li {
     display: flex;
     gap: 0.75rem;
-  }
-  .assy-parts-n {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 1.25rem;
-    height: 1.25rem;
-    border: 1px solid var(--accent);
-    border-radius: 999px;
-    color: var(--accent);
-    font-family: var(--font-iso);
-    font-size: 0.625rem;
-  }
-  .assy-caption {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.25rem 1rem;
-    padding: 0.625rem 1rem;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
   }
 
   /* Wide screens: the drawing carries its own labels, so the parts list can go. */

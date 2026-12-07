@@ -16,7 +16,20 @@ const groups = authorFigureGroups;
 let order = 0;
 const drawn = groups.map((group) => ({ ...group, paths: group.paths.map((d) => ({ d, i: order++ })) }));
 
-// Balloons sit in a column on the right; leaders end on the part they describe (src/lib/author.ts).
+// Hovering a balloon or its parts-list row (AuthorParts) highlights both. One
+// rule per part, generated so that adding a part in src/lib/author.ts is enough.
+// Both components sit inside the home page's document head (.doc-head).
+const highlightCss = parts
+  .map(({ n }) => {
+    const hovered = `.doc-head:has([data-part-row="${n}"]:hover, [data-balloon="${n}"]:hover)`;
+    return [
+      `${hovered} [data-balloon="${n}"] circle:not([fill]) { fill: var(--accent); }`,
+      `${hovered} [data-balloon="${n}"] text { fill: var(--accent-fg); }`,
+      `${hovered} [data-balloon="${n}"] line { stroke-width: 2; }`,
+      `${hovered} [data-part-row="${n}"] .parts-balloon { background: var(--accent); color: var(--accent-fg); }`,
+    ].join('\n');
+  })
+  .join('\n');
 ---
 
 <figure class="author" data-xray-target>
@@ -44,6 +57,7 @@ const drawn = groups.map((group) => ({ ...group, paths: group.paths.map((d) => (
         </g>
       ))
     }
+    <!-- Balloons sit in a column on the right; leaders end on the part they describe (src/lib/author.ts). -->
     <g class="balloons" stroke-width="1">
       {
         parts.map((part, i) => (
@@ -62,6 +76,8 @@ const drawn = groups.map((group) => ({ ...group, paths: group.paths.map((d) => (
 
   <figcaption class="mt-3 font-iso text-xs tracking-[0.14em] text-muted uppercase">Fig. 0 — Author</figcaption>
 </figure>
+
+<style is:inline set:html={highlightCss}></style>
 
 <style>
   .author svg {
@@ -89,6 +105,13 @@ const drawn = groups.map((group) => ({ ...group, paths: group.paths.map((d) => (
 
   .balloons {
     color: var(--accent);
+  }
+  /* The open balloon circle takes the pointer, so hovering it highlights the part. */
+  .balloon circle:not([fill]) {
+    pointer-events: all;
+  }
+  .balloon :is(circle, line, text) {
+    transition: fill 150ms, stroke-width 150ms;
   }
   .balloons text {
     font-family: var(--font-iso);

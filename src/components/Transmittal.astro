@@ -6,6 +6,8 @@
  */
 import { site } from '../config/site';
 import { buildInfo } from '../lib/build';
+import { formatLocation } from '../lib/format';
+import { vcardPath } from '../lib/identity';
 import { href } from '../lib/url';
 
 const asOf = new Date(buildInfo.date).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -15,10 +17,10 @@ const status = site.status.open
 
 // A request-for-information email with the questions already laid out.
 const rfiSubject = 'Request for information';
-const rfiBody = ['Hi Adrian,', '', 'Scope:', 'Timeline:', 'Team and stack:', 'Your timezone:', '', 'Thanks,'].join('\n');
+const rfiBody = [`Hi ${site.givenName},`, '', 'Scope:', 'Timeline:', 'Team and stack:', 'Your timezone:', '', 'Thanks,'].join('\n');
 const rfiHref = `mailto:${site.email}?subject=${encodeURIComponent(rfiSubject)}&body=${encodeURIComponent(rfiBody)}`;
 
-const vcard = href(`/${site.name.toLowerCase().replaceAll(' ', '-')}.vcf`);
+const vcard = href(vcardPath);
 ---
 
 <div class="transmittal font-mono text-xs" data-transmittal>
@@ -49,7 +51,7 @@ const vcard = href(`/${site.name.toLowerCase().replaceAll(' ', '-')}.vcf`);
     </div>
     <div class="row">
       <dt>Based in</dt>
-      <dd class="text-fg">{site.location} · Central European Time</dd>
+      <dd class="text-fg">{formatLocation(site.location)} · {site.location.timezoneLabel}</dd>
     </div>
     <div class="row">
       <dt>Attachments</dt>

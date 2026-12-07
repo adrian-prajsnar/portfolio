@@ -1,4 +1,5 @@
 import { site } from '../config/site';
+import { formatLocation } from './format';
 
 /**
  * The parts list for "Fig. 0 — Author". Each part has a numbered balloon on the
@@ -7,7 +8,7 @@ import { site } from '../config/site';
 export const authorParts = [
   { n: 1, label: 'Role', value: site.status.label, dot: site.status.open, balloon: [372, 96], anchor: [286, 150] },
   { n: 2, label: 'Stack', value: site.primaryStack.join(', '), dot: false, balloon: [372, 252], anchor: [284, 324] },
-  { n: 3, label: 'Based in', value: site.location, dot: false, balloon: [372, 472], anchor: [300, 437] },
+  { n: 3, label: 'Based in', value: formatLocation(site.location), dot: false, balloon: [372, 472], anchor: [300, 437] },
 ] as const;
 
 /**
@@ -84,9 +85,5 @@ export const authorFigureGroups = [
   },
 ];
 
-/** Initials for the author's balloon mark (contents rail, link-preview cards). */
-export const authorInitials = site.name
-  .split(/\s+/)
-  .map((word) => word[0])
-  .join('')
-  .toUpperCase();
+/** The author's initials: balloon mark (contents rail, link-preview cards) and revision table. */
+export const authorInitials = `${site.givenName[0]}${site.familyName[0]}`.toUpperCase();
