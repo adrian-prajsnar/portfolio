@@ -1,0 +1,128 @@
+---
+/**
+ * Contact, set as a transmittal sheet: who to send to, when, and what is
+ * attached. The address stays visible and selectable; the copy button and the
+ * pre-filled request are conveniences on top of a plain mailto link.
+ */
+import { site } from '../config/site';
+import { buildInfo } from '../lib/build';
+
+const asOf = new Date(buildInfo.date).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const status = site.status.open
+  ? `Open to new roles, as of ${asOf}`
+  : `${site.status.label}. Happy to talk, as of ${asOf}`;
+
+// A request-for-information email with the questions already laid out.
+const rfiSubject = 'Request for information';
+const rfiBody = ['Hi Adrian,', '', 'Scope:', 'Timeline:', 'Team and stack:', 'Your timezone:', '', 'Thanks,'].join('\n');
+const rfiHref = `mailto:${site.email}?subject=${encodeURIComponent(rfiSubject)}&body=${encodeURIComponent(rfiBody)}`;
+
+const vcard = `/${site.name.toLowerCase().replaceAll(' ', '-')}.vcf`;
+---
+
+<div class="transmittal font-mono text-xs" data-transmittal>
+  <p class="tracking-[0.14em] text-muted uppercase">Transmittal</p>
+  <dl class="mt-3 border-t border-line">
+    <div class="row">
+      <dt>To</dt>
+      <dd class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <a
+          href={`mailto:${site.email}`}
+          data-xray-type
+          class="font-sans text-[clamp(1.25rem,3.2vw,2.25rem)] font-medium tracking-[-0.03em] break-all text-fg underline decoration-accent decoration-2 underline-offset-[0.2em] transition-colors hover:text-accent sm:break-normal"
+        >
+          {site.email}
+        </a>
+        <button type="button" data-copy={site.email} class="copy no-print hidden [.js_&]:inline-flex">
+          <span data-copy-label>Copy</span>
+        </button>
+        <span class="sr-only" aria-live="polite" data-copy-status></span>
+      </dd>
+    </div>
+    <div class="row">
+      <dt>Status</dt>
+      <dd class="flex items-center gap-2 text-fg">
+        {site.status.open && <span class="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
+        {status}
+      </dd>
+    </div>
+    <div class="row">
+      <dt>Based in</dt>
+      <dd class="text-fg">{site.location} · Central European Time</dd>
+    </div>
+    <div class="row">
+      <dt>Attachments</dt>
+      <dd class="flex flex-wrap gap-x-6 gap-y-2">
+        <a href="/cv/" class="text-fg underline decoration-accent underline-offset-4 hover:text-accent">CV (web, prints to PDF)</a>
+        {site.cv && <a href={site.cv} class="text-fg underline decoration-accent underline-offset-4 hover:text-accent">CV (PDF)</a>}
+        <a href={vcard} download class="text-fg underline decoration-accent underline-offset-4 hover:text-accent">Contact card (.vcf)</a>
+      </dd>
+    </div>
+    <div class="row">
+      <dt>Request</dt>
+      <dd>
+        <a href={rfiHref} class="inline-flex items-center gap-3 border border-fg px-3 py-2 tracking-[0.14em] text-fg uppercase hover:bg-fg hover:text-bg">
+          Send a request for information →
+        </a>
+        <p class="mt-2 text-muted">Opens your email with scope, timeline and timezone fields ready to fill.</p>
+      </dd>
+    </div>
+  </dl>
+</div>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    const label = button.querySelector<HTMLElement>('[data-copy-label]');
+    const status = button.parentElement?.querySelector<HTMLElement>('[data-copy-status]');
+    let reset = 0;
+    button.addEventListener('click', async () => {
+      let message: string;
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy ?? '');
+        message = 'Copied';
+      } catch {
+        // Clipboard permission denied or unavailable: the address is still visible to select.
+        message = 'Select to copy';
+      }
+      if (label) label.textContent = message;
+      if (status) status.textContent = message === 'Copied' ? 'Email address copied.' : 'Copy failed. Select the address to copy it.';
+      clearTimeout(reset);
+      reset = window.setTimeout(() => {
+        if (label) label.textContent = 'Copy';
+      }, 2000);
+    });
+  }
+</script>
+
+<style>
+  .row {
+    display: grid;
+    gap: 0.5rem 1.5rem;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+  @media (min-width: 40rem) {
+    .row {
+      grid-template-columns: 8rem minmax(0, 1fr);
+      align-items: baseline;
+    }
+  }
+  dt {
+    font-size: 0.625rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .copy {
+    align-items: center;
+    border: 1px solid var(--line);
+    padding: 0.25rem 0.625rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .copy:hover {
+    border-color: var(--fg);
+    color: var(--fg);
+  }
+</style>

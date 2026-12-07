@@ -38,3 +38,40 @@ export function lastRevision(path?: string): Revision | null {
   cache.set(key, revision);
   return revision;
 }
+
+export interface RevisionEntry {
+  /** Drawing-style revision letter: A for the first feature release, then B, C… */
+  rev: string;
+  hash: string;
+  date: string;
+  change: string;
+}
+
+/**
+ * The site's revision table, generated from Git history: every `feat` commit
+ * (Conventional Commits) is a revision, lettered from the oldest. Newest first.
+ * Returns an empty list outside a Git repository.
+ */
+export function revisionHistory(): RevisionEntry[] {
+  let output = '';
+  try {
+    output = execFileSync('git', ['log', '--reverse', '--format=%h%x09%cs%x09%s'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch {
+    // Same condition lastRevision() already warns about; the table is simply left out.
+    return [];
+  }
+
+  const letter = (i: number): string => (i < 26 ? String.fromCharCode(65 + i) : letter(Math.floor(i / 26) - 1) + letter(i % 26));
+  return output
+    .split('\n')
+    .map((line) => line.split('\t'))
+    .filter(([, , subject]) => subject && /^feat(\([^)]*\))?!?:/.test(subject))
+    .map(([hash, date, subject], i) => {
+      const change = subject.replace(/^feat(\([^)]*\))?!?:\s*/, '').replace(/\s*\[[^\]]+\]$/, '');
+      return { rev: letter(i), hash, date, change: change.charAt(0).toUpperCase() + change.slice(1) };
+    })
+    .reverse();
+}

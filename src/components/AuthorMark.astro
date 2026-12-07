@@ -1,0 +1,30 @@
+---
+/**
+ * The author's mark on the contents rail: a drawing balloon with the initials,
+ * the same callout as the numbered balloons on "Fig. 0 — Author".
+ */
+import { authorInitials } from '../lib/author';
+---
+
+<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+  <circle cx="20" cy="20" r="17" />
+  <text x="20" y="20" fill="currentColor" stroke="none">{authorInitials}</text>
+</svg>
+
+<style>
+  svg {
+    display: block;
+    overflow: visible;
+    color: var(--accent);
+  }
+  circle {
+    fill: var(--bg);
+  }
+  text {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+</style>

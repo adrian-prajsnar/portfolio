@@ -5,6 +5,7 @@ import { site } from '../config/site';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import XrayLayer from '../components/XrayLayer.astro';
+import { buildInfo } from '../lib/build';
 
 interface Props {
   /** Page title; the site name is appended automatically. */
@@ -19,7 +20,9 @@ const { title, description = site.description, image, type = 'website' } = Astro
 
 const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.role}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const imageUrl = image ? new URL(image, Astro.site).href : undefined;
+// Every page gets a blueprint preview card generated at build time (src/pages/og/).
+const ogPath = Astro.url.pathname === '/' ? '/og/index.png' : `/og${Astro.url.pathname.replace(/\/$/, '')}.png`;
+const imageUrl = new URL(image ?? ogPath, Astro.site).href;
 ---
 
 <!doctype html>
@@ -41,8 +44,19 @@ const imageUrl = image ? new URL(image, Astro.site).href : undefined;
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={site.name} />
-    {imageUrl && <meta property="og:image" content={imageUrl} />}
-    <meta name="twitter:card" content={imageUrl ? 'summary_large_image' : 'summary'} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)" />
+
+    <!-- Prerender same-site pages when a link is hovered or pressed (Chromium; ignored elsewhere). -->
+    <script type="speculationrules" is:inline>
+      {
+        "prerender": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }]
+      }
+    </script>
 
     <Font cssVariable="--font-plex-sans" preload />
     <Font cssVariable="--font-plex-mono" />
@@ -83,11 +97,12 @@ const imageUrl = image ? new URL(image, Astro.site).href : undefined;
     </script>
   </head>
   <body>
+    <!-- Skip link drawn as a leader line pointing at the first section of the drawing. -->
     <a
       href="#main"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-fg"
+      class="skip-link sr-only font-mono text-xs tracking-[0.14em] uppercase focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:flex focus:items-center focus:gap-3 focus:bg-bg focus:px-4 focus:py-2 focus:text-fg"
     >
-      Skip to content
+      Skip to content <span aria-hidden="true" class="h-px w-10 bg-accent"></span><span aria-hidden="true" class="text-accent">§1</span>
     </a>
     <Header />
     <main id="main">
@@ -96,9 +111,35 @@ const imageUrl = image ? new URL(image, Astro.site).href : undefined;
     <Footer />
     <XrayLayer />
 
+    <!-- Paper only: sheet frame and title block, repeated on every printed page. -->
+    <div class="print-only print-sheet" aria-hidden="true"></div>
+    <div class="print-only print-title-block" aria-hidden="true">
+      <span>{site.name}</span>
+      <span>{title ?? site.role}</span>
+      <span>{buildInfo.revision ? `Rev ${buildInfo.revision.hash}` : `Built ${buildInfo.date}`} · {canonical.pathname}</span>
+    </div>
+
     <script>
       import '../scripts/theme';
       import '../scripts/xray';
+    </script>
+
+    <!-- For reviewers who open the console: one note per browser tab. -->
+    <script is:inline define:vars={{ email: site.email, repo: site.sourceRepo }}>
+      try {
+        if (!sessionStorage.getItem('reviewer-note')) {
+          sessionStorage.setItem('reviewer-note', '1');
+          console.log(
+            '%cNOTE TO REVIEWER%c\nThis page is drawn as an engineering document. Press X, or add ?xray to any URL, to see how it is built: components, JavaScript shipped, page weight and accessibility checks.' +
+              (repo ? `\nSource: ${repo}` : '') +
+              `\nContact: ${email}`,
+            'font: 600 11px monospace; letter-spacing: .14em; color: #d9531e',
+            'font: 12px/1.6 monospace',
+          );
+        }
+      } catch {
+        // Storage blocked: skip the note rather than repeat it on every page.
+      }
     </script>
   </body>
 </html>

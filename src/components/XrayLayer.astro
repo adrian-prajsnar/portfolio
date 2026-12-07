@@ -13,6 +13,23 @@ const metrics = [
   { key: 'lcp', label: 'Largest paint' },
   { key: 'cls', label: 'Layout shift' },
   { key: 'dom', label: 'DOM elements' },
+  { key: 'nav', label: 'Navigation' },
+];
+
+/** Budgets this site holds itself to, compared against the live numbers above. */
+const budgets = { js: 15 * 1024, total: 250 * 1024 };
+
+const budgetRows = [
+  { key: 'budget-js', label: 'JS budget' },
+  { key: 'budget-total', label: 'Page budget' },
+];
+
+const a11yRows = [
+  { key: 'a11y-landmarks', label: 'Landmarks' },
+  { key: 'a11y-headings', label: 'Heading levels' },
+  { key: 'a11y-focusable', label: 'Focusable elements' },
+  { key: 'a11y-alt', label: 'Images without alt' },
+  { key: 'a11y-motion', label: 'Motion' },
 ];
 ---
 
@@ -50,6 +67,31 @@ const metrics = [
     }
   </dl>
   <p data-ledger-note hidden class="mt-3 text-muted"></p>
+
+  <h3 class="mt-5 tracking-[0.14em] text-accent uppercase">Tolerances</h3>
+  <dl class="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5" data-budgets={JSON.stringify(budgets)}>
+    {
+      budgetRows.map((row) => (
+        <>
+          <dt class="text-muted">{row.label}</dt>
+          <dd class="text-right tabular-nums" data-metric={row.key}>…</dd>
+        </>
+      ))
+    }
+  </dl>
+
+  <h3 class="mt-5 tracking-[0.14em] text-accent uppercase">Accessibility checks</h3>
+  <p class="mt-1 text-muted">Automated and partial: they catch structure, not everything.</p>
+  <dl class="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
+    {
+      a11yRows.map((row) => (
+        <>
+          <dt class="text-muted">{row.label}</dt>
+          <dd class="text-right tabular-nums" data-metric={row.key}>…</dd>
+        </>
+      ))
+    }
+  </dl>
 
   <h3 class="mt-5 tracking-[0.14em] text-accent uppercase">Build</h3>
   <dl class="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">

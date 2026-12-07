@@ -25,10 +25,12 @@ const bandHeight = 100 / domains.length;
 const PLOT_WIDTH_PX = 760;
 const estimateWidthPx = (title: string) => title.length * 8.6 + 76;
 
-// Horizontal position as a percentage of the plot width. A pill at x% is
-// shifted left by x% of its own width (CSS below), so the first year's pills
-// start at the left edge and the latest year's end exactly at the right edge,
-// whatever their rendered width.
+// Horizontal position as a percentage of the plot width. A pill at x% starts
+// at x% of (plot width − its own width), so the first year's pills start at the
+// left edge and the latest year's end at the right edge. The width (--w) starts
+// as this estimate and is replaced by the measured width when the map opens
+// (src/scripts/index-map.ts); a self-relative translate is avoided because the
+// animation library folds it into its own transforms mid-flight.
 const xOf = (year: number) => (maxYear === minYear ? 0 : ((year - minYear) / (maxYear - minYear)) * 100);
 const lanesByDomain = new Map<string, number[]>(); // per domain: right edge (px) of each lane
 const placed = projects.map((project, i) => {
@@ -40,7 +42,7 @@ const placed = projects.map((project, i) => {
   if (lane === -1) lane = lanes.length;
   lanes[lane] = left + width;
   lanesByDomain.set(domain, lanes);
-  return { project, number: String(i + 1).padStart(2, '0'), x: xOf(year), domain, lane };
+  return { project, number: String(i + 1).padStart(2, '0'), x: xOf(year), width, domain, lane };
 });
 const laneCount = Math.max(...[...lanesByDomain.values()].map((lanes) => lanes.length));
 const rows = placed.map((row) => {
@@ -85,18 +87,18 @@ const yearTicks = [...new Set(years)].sort((a, b) => a - b);
   <div class="index-plot relative">
     <ol data-index-list class="index-list">
       {
-        rows.map(({ project, number, x, y, stack }) => (
-          <li data-row class="index-row" style={`--x: ${x}; --y: ${y}; --k: ${stack}`}>
+        rows.map(({ project, number, x, y, stack, width }) => (
+          <li data-row class="index-row" style={`--x: ${x}; --y: ${y}; --k: ${stack}; --w: ${Math.round(width)}px`}>
             <a href={`/projects/${project.id}/`} class="index-link">
               <span class="index-no font-mono text-xs text-accent">{number}</span>
               <span class="index-project">
                 <span class="index-title flex items-center gap-3">
                   <span
-                    class="vt index-swatch size-3 shrink-0 rounded-[2px]"
+                    class="vt vt-shrink index-swatch size-3 shrink-0 rounded-[2px]"
                     style={`--vt: p-${project.id}; background: ${project.data.tint}`}
                     aria-hidden="true"
                   />
-                  <span class="vt font-medium" style={`--vt: t-${project.id}`}>
+                  <span class="vt vt-shrink font-medium" style={`--vt: t-${project.id}`}>
                     {project.data.title}
                   </span>
                 </span>
@@ -141,6 +143,33 @@ const yearTicks = [...new Set(years)].sort((a, b) => a - b);
     </div>
   </div>
 </div>
+
+<!--
+  Only the row for the case study being opened or returned to keeps its
+  transition names, so that row alone morphs (global.css draws just its large
+  snapshot) and the others fade with the page. Inline and classic so the
+  pagereveal listener exists before the first render.
+-->
+<script is:inline>
+  (() => {
+    // `url` is the other page of the navigation; without one, every row gets its names back.
+    const named = (url) => {
+      const path = url ? new URL(url).pathname : null;
+      for (const link of document.querySelectorAll('[data-project-index] .index-link')) {
+        const keep = path === null || new URL(link.href).pathname === path;
+        for (const el of link.querySelectorAll('.vt')) el.style.viewTransitionName = keep ? '' : 'none';
+      }
+    };
+    addEventListener('pageswap', (event) => {
+      if (event.viewTransition) named(event.activation?.entry?.url ?? 'about:blank');
+    });
+    addEventListener('pagereveal', (event) => {
+      if (!event.viewTransition) return named(null);
+      named(globalThis.navigation?.activation?.from?.url ?? 'about:blank');
+      event.viewTransition.finished.finally(() => named(null));
+    });
+  })();
+</script>
 
 <script>
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -255,16 +284,20 @@ const yearTicks = [...new Set(years)].sort((a, b) => a - b);
     }
     .project-index[data-view='map'] .index-list {
       --gutter: 9rem;
+      /* Rows are placed against this length rather than a % of the list height,
+         so they stay put while the switch animates the list's height. */
+      --map-h: calc(var(--bands) * (var(--lanes) * 2.75rem + 2.5rem));
       position: relative;
-      height: calc(var(--bands) * (var(--lanes) * 2.75rem + 2.5rem));
+      height: var(--map-h);
       margin-bottom: 2.5rem;
       border-block: 1px solid var(--line);
     }
     .project-index[data-view='map'] .index-row {
       position: absolute;
-      left: calc(var(--gutter) + (100% - var(--gutter)) * var(--x) / 100);
-      top: calc(var(--y) * 1% + var(--k) * 2.75rem);
-      translate: calc(var(--x) * -1%) -50%;
+      left: calc(var(--gutter) + (100% - var(--gutter) - var(--w)) * var(--x) / 100);
+      top: calc(var(--map-h) * var(--y) / 100 + var(--k) * 2.75rem);
+      /* Half a pill's height (padding, one line, border), so the pill centres on its lane. */
+      margin-top: -1.0625rem;
       border: 0;
     }
     .project-index[data-view='map'] .index-link {

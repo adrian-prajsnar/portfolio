@@ -1,0 +1,45 @@
+---
+/** The parts list keyed to the numbered balloons on AuthorFigure. */
+import { authorParts } from '../lib/author';
+---
+
+<ol class="grid gap-4 font-mono text-xs sm:grid-cols-[auto_1fr_auto] sm:gap-6 lg:grid-cols-1 lg:gap-5" aria-label="Fig. 0 parts list">
+  {
+    authorParts.map((part, i) => (
+      <li class="part flex gap-3" data-part-row={part.n} style={`--b:${i}`}>
+        <span class="part-n" aria-hidden="true">{part.n}</span>
+        <span class="min-w-0">
+          <span class="block text-[0.625rem] tracking-[0.14em] text-muted uppercase">{part.label}</span>
+          <span class="mt-1 flex items-center gap-2 text-fg">
+            {part.dot && <span class="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
+            {part.value}
+          </span>
+        </span>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .part-n {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    color: var(--accent);
+    font-size: 0.625rem;
+  }
+
+  /* Arrives with the balloons on the drawing (see AuthorFigure). */
+  :global(:root[data-arrival='first']) .part {
+    animation: part-in 300ms ease-out calc(1320ms + var(--b) * 90ms) both;
+  }
+  @keyframes part-in {
+    from {
+      opacity: 0;
+    }
+  }
+</style>

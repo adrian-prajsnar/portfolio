@@ -1,0 +1,142 @@
+---
+/**
+ * "Fig. 0 — Author": the author drawn as a technical illustration, with
+ * numbered balloons keyed to the parts list in AuthorParts.
+ *
+ * Every stroke has pathLength="1" so the first-visit arrival can ink it in
+ * order (outline, face, details, hatching). The construction lines show on
+ * hover and in X-ray mode.
+ */
+import XrayTag from './XrayTag.astro';
+import { authorFigureGroups, authorParts as parts } from '../lib/author';
+
+const groups = authorFigureGroups;
+
+// Draw order across all groups, used to stagger the arrival.
+let order = 0;
+const drawn = groups.map((group) => ({ ...group, paths: group.paths.map((d) => ({ d, i: order++ })) }));
+
+// Balloons sit in a column on the right; leaders end on the part they describe (src/lib/author.ts).
+---
+
+<figure class="author" data-xray-target>
+  <XrayTag component="AuthorFigure" file="src/components/AuthorFigure.astro" inset />
+  <svg
+    viewBox="0 0 400 500"
+    fill="none"
+    stroke="currentColor"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <g class="construction" stroke-width="1">
+      <circle cx="201" cy="132" r="79"></circle>
+      <path d="M206 38c36 49 52 119 44 199" stroke-dasharray="6 5"></path>
+      <path d="M112 155c56 1 113-3 181-16" stroke-dasharray="6 5"></path>
+      <path d="M52 293c65-31 106-41 149-40 58 2 111 9 149 33" stroke-dasharray="6 5"></path>
+    </g>
+    {
+      drawn.map((group) => (
+        <g class={`fig-${group.name}`} stroke-width={group.width}>
+          {group.paths.map((path) => (
+            <path class="ink" d={path.d} pathLength="1" style={`--i:${path.i}`} />
+          ))}
+        </g>
+      ))
+    }
+    <g class="balloons" stroke-width="1">
+      {
+        parts.map((part, i) => (
+          <g class="balloon" data-balloon={part.n} style={`--b:${i}`}>
+            <line x1={part.balloon[0] - 12} y1={part.balloon[1]} x2={part.anchor[0]} y2={part.anchor[1]} />
+            <circle cx={part.anchor[0]} cy={part.anchor[1]} r="2.5" fill="currentColor" stroke="none" />
+            <circle cx={part.balloon[0]} cy={part.balloon[1]} r="12" />
+            <text x={part.balloon[0]} y={part.balloon[1]} fill="currentColor" stroke="none">
+              {part.n}
+            </text>
+          </g>
+        ))
+      }
+    </g>
+  </svg>
+
+  <figcaption class="mt-3 font-mono text-xs tracking-[0.14em] text-muted uppercase">Fig. 0 — Author</figcaption>
+</figure>
+
+<style>
+  .author svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .fig-hatch {
+    opacity: 0.6;
+  }
+
+  .construction {
+    color: var(--accent);
+    opacity: 0;
+    transition: opacity 300ms;
+  }
+  .author:hover .construction {
+    opacity: 0.55;
+  }
+  :global(:root[data-xray='on']) .construction {
+    opacity: 1;
+  }
+
+  .balloons {
+    color: var(--accent);
+  }
+  .balloons text {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+
+  /* First visit: construction lines sketched, then the figure inked stroke by
+     stroke, then the balloons and parts list. Everything is in its final state
+     the moment the arrival ends, so skipping it never leaves a half drawing. */
+  :global(:root[data-arrival='first']) .construction {
+    animation: sketch 1800ms ease-in-out both;
+  }
+  :global(:root[data-arrival='first']) .ink {
+    stroke-dasharray: 1;
+    animation: ink 560ms cubic-bezier(0.45, 0, 0.2, 1) calc(120ms + var(--i) * 32ms) both;
+  }
+  :global(:root[data-arrival='first']) .balloon {
+    animation: balloon 300ms ease-out calc(1320ms + var(--b) * 90ms) both;
+  }
+
+  @keyframes sketch {
+    0% {
+      opacity: 0;
+    }
+    15%,
+    65% {
+      opacity: 0.55;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes ink {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes balloon {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+</style>

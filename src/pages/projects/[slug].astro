@@ -3,6 +3,7 @@ import type { GetStaticPaths } from 'astro';
 import { Image } from 'astro:assets';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import ChangeNotices from '../../components/ChangeNotices.astro';
 import DocNav from '../../components/DocNav.astro';
 import XrayTag from '../../components/XrayTag.astro';
 import { getProjects } from '../../lib/projects';
@@ -16,11 +17,13 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths;
 
 const { project, number, total, next } = Astro.props;
-const { title, summary, problem, outcome, year, role, context, status, domain, stack, links, cover, coverAlt, tint } = project.data;
+const { title, summary, problem, outcome, year, role, context, status, domain, stack, links, cover, coverAlt, tint, decisions, hindsight, assistance } =
+  project.data;
 const sheet = String(number).padStart(2, '0');
 const { Content, headings } = await render(project);
 
 const toc = headings.filter((h) => h.depth === 2).map((h) => ({ id: h.slug, label: h.text }));
+if (decisions.length > 0) toc.push({ id: 'decisions', label: 'Decisions' });
 const contentFile = project.filePath ?? `src/content/projects/${project.id}.mdx`;
 
 const meta = [
@@ -41,19 +44,19 @@ const tldr = [
   <div class="mx-auto max-w-7xl px-4 sm:px-8">
     <header data-xray-target class="grid gap-x-8 gap-y-8 pt-12 pb-12 md:grid-cols-12 md:pt-20">
       <XrayTag component="CaseStudy" file="src/pages/projects/[slug].astro" inset />
-      <p class="font-mono text-xs tracking-[0.14em] text-muted uppercase md:col-span-3 md:pt-3">
+      <p class="no-print font-mono text-xs tracking-[0.14em] text-muted uppercase md:col-span-3 md:pt-3">
         <a href="/#index" class="hover:text-fg">← Index</a>
         <span class="mx-2">/</span>
         <span class="text-accent">{String(number).padStart(2, '0')}</span>
       </p>
       <div class="md:col-span-9">
         <p class="font-mono text-xs tracking-[0.14em] text-muted uppercase">Case study · {status}</p>
-        <p class="xray-hide mt-2 hidden font-mono text-xs text-muted [.js_&]:block">
+        <p class="no-print xray-hide mt-2 hidden font-mono text-xs text-muted [.js_&]:block">
           Press X, or use X-ray in the header, to see how this page is built.
         </p>
         <h1
           data-xray-type
-          class="vt mt-5 text-[clamp(2.75rem,7vw,6rem)] leading-[0.95] font-medium tracking-[-0.045em]"
+          class="vt vt-grow mt-5 text-[clamp(2.75rem,7vw,6rem)] leading-[0.95] font-medium tracking-[-0.045em]"
           style={`--vt: t-${project.id}`}
         >
           {title}
@@ -87,7 +90,7 @@ const tldr = [
       <div class="md:col-span-12 lg:col-span-9">
         {
           cover ? (
-            <div class="vt aspect-[21/9] overflow-hidden border border-line bg-surface" style={`--vt: p-${project.id}`}>
+            <div class="vt vt-grow aspect-[21/9] overflow-hidden border border-line bg-surface" style={`--vt: p-${project.id}`}>
               <Image
                 src={cover}
                 alt={coverAlt ?? ''}
@@ -100,7 +103,7 @@ const tldr = [
           ) : (
             <figure
               data-xray-target
-              class="vt spec-sheet border border-line font-mono text-xs"
+              class="vt vt-grow spec-sheet border border-line font-mono text-xs"
               style={`--vt: p-${project.id}; --tint: ${tint}`}
             >
               <XrayTag component="SpecSheet" file="src/pages/projects/[slug].astro" />
@@ -154,6 +157,7 @@ const tldr = [
           <XrayTag component="CaseStudyBody (MDX)" file={contentFile} js="diagram steps only" />
           <div class="prose-doc">
             <Content />
+            {decisions.length > 0 && <ChangeNotices id="decisions" {decisions} {hindsight} {assistance} />}
           </div>
         </div>
       </div>

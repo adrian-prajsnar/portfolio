@@ -1,10 +1,13 @@
 ---
 import ArrivalScan from '../components/ArrivalScan.astro';
+import AuthorFigure from '../components/AuthorFigure.astro';
+import AuthorParts from '../components/AuthorParts.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import DocNav from '../components/DocNav.astro';
 import DocSection from '../components/DocSection.astro';
 import ProjectIndex from '../components/ProjectIndex.astro';
 import TitleBlock from '../components/TitleBlock.astro';
+import Transmittal from '../components/Transmittal.astro';
 import XrayTag from '../components/XrayTag.astro';
 import { site } from '../config/site';
 import { buildInfo } from '../lib/build';
@@ -30,25 +33,35 @@ const sections = [
       <XrayTag component="DocumentHead" file="src/pages/index.astro" inset />
       <ArrivalScan />
 
-      <div class="order-2 md:order-1 md:col-span-3 md:pt-1">
-        <TitleBlock />
+      <div class="order-2 max-w-64 md:order-1 md:col-span-3 md:max-w-none md:pt-2">
+        <AuthorFigure />
+        <div class="mt-6">
+          <TitleBlock />
+        </div>
       </div>
 
-      <div class="order-1 md:order-2 md:col-span-9">
-        <p class="font-mono text-xs tracking-[0.14em] text-muted uppercase">
-          Portfolio{buildInfo.revision && ` · Rev. ${buildInfo.revision.hash}`}
-        </p>
-        <h1
-          data-xray-type
-          class="mt-5 text-[clamp(3rem,7.5vw,6rem)] leading-[0.95] font-medium tracking-[-0.045em]"
-        >
-          {site.name}
-        </h1>
-        <p class="mt-3 text-2xl tracking-[-0.02em] text-muted md:text-3xl">{site.role}</p>
+      <div class="order-1 md:order-2 md:col-span-9 lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-x-10">
+        <div>
+          <p class="font-mono text-xs tracking-[0.14em] text-muted uppercase">
+            Portfolio{buildInfo.revision && ` · Rev. ${buildInfo.revision.hash}`}
+          </p>
+          <h1
+            data-xray-type
+            class="mt-5 text-[clamp(3rem,7.5vw,6rem)] leading-[0.95] font-medium tracking-[-0.045em]"
+          >
+            {site.name}
+          </h1>
+          <p class="mt-3 text-2xl tracking-[-0.02em] text-muted md:text-3xl">{site.role}</p>
 
-        <div class="mt-8 max-w-2xl">
-          <p class="font-mono text-xs tracking-[0.14em] text-accent uppercase">Abstract</p>
-          <p class="mt-3 text-lg leading-relaxed">{site.abstract}</p>
+          <div class="mt-8 max-w-2xl">
+            <p class="font-mono text-xs tracking-[0.14em] text-accent uppercase">Abstract</p>
+            <p class="mt-3 text-lg leading-relaxed">{site.abstract}</p>
+          </div>
+        </div>
+
+        <!-- Parts list for Fig. 0, set in the top-right corner like a drawing's title block. -->
+        <div class="mt-8 border-t border-line pt-5 lg:col-start-2 lg:row-start-1 lg:mt-0 lg:self-center lg:border-t-0 lg:border-l lg:pt-1 lg:pl-6">
+          <AuthorParts />
         </div>
 
         <nav aria-label="Contents" class="mt-10 lg:hidden">
@@ -182,18 +195,14 @@ const sections = [
           </div>
         </DocSection>
 
-        <DocSection id="contact" number={6} title="Contact" component="Contact" file="src/pages/index.astro">
+        <DocSection id="contact" number={6} title="Contact" component="Contact" file="src/components/Transmittal.astro" js="copy button">
           <p class="max-w-xl text-lg text-muted">
             {site.status.open ? 'I am open to new roles and interesting problems.' : 'Happy to talk about engineering, products or a role.'}{' '}
             The fastest way to reach me is email.
           </p>
-          <a
-            href={`mailto:${site.email}`}
-            data-xray-type
-            class="mt-8 inline-block text-[clamp(1.5rem,4vw,3rem)] font-medium tracking-[-0.03em] break-all underline decoration-accent decoration-2 underline-offset-[0.2em] transition-colors hover:text-accent sm:break-normal"
-          >
-            {site.email}
-          </a>
+          <div class="mt-8">
+            <Transmittal />
+          </div>
           <ul class="mt-10 flex flex-wrap gap-x-8 gap-y-3 font-mono text-xs tracking-[0.14em] uppercase">
             {
               site.socials.map((link) => (

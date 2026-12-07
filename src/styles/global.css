@@ -81,11 +81,56 @@
     color: var(--accent-fg);
   }
 
+  /* Focus drawn like a CAD selection marquee. Built on outline, not box-shadow,
+     so forced-colors mode keeps it. */
   :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-    border-radius: 2px;
+    outline: 2px dashed var(--accent);
+    outline-offset: 4px;
+    border-radius: 0;
   }
+
+  /* Everything clickable says so: pointer cursor, eased colour changes and a
+     slight press. Lives in the base layer so a component's own transition
+     utilities still take precedence. */
+  a[href],
+  button:not(:disabled),
+  [role="button"],
+  summary,
+  label[for],
+  select,
+  [data-minimap] {
+    cursor: pointer;
+  }
+
+  a[href],
+  button {
+    transition-property: color, background-color, border-color, text-decoration-color, text-decoration-thickness, opacity, scale;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    button:not(:disabled):active,
+    a[href][class*="border"]:active {
+      scale: 0.97;
+    }
+  }
+}
+
+/* Underlined links ink in on hover: the underline thickens in place and takes
+   the text's colour, so nothing moves. Unlayered, so it applies over the
+   decoration and transition utilities. */
+a[href][class*="underline"],
+.prose-doc a[href] {
+  transition-property: color, text-decoration-color, text-decoration-thickness;
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+a[href][class*="underline"]:hover,
+.prose-doc a[href]:hover {
+  text-decoration-color: currentColor;
+  text-decoration-thickness: max(2px, 0.11em);
 }
 
 /* Blueprint paper texture: a fine engineering grid, only in X-ray mode. */
@@ -108,6 +153,40 @@
 
 .vt {
   view-transition-name: var(--vt);
+}
+
+/* The index swatch and title grow into the case study's sheet and heading, and
+   shrink back on the way out. Only the large snapshot is drawn: the small one
+   stretched to full size (the swatch is a flat block of colour) flashed across
+   the screen at the start. A group takes its class from the new page, so the
+   case study's elements say "grow" and the index's say "shrink". */
+.vt-grow {
+  view-transition-class: grow;
+}
+
+.vt-shrink {
+  view-transition-class: shrink;
+}
+
+::view-transition-group(*.grow),
+::view-transition-group(*.shrink) {
+  overflow: clip;
+}
+
+::view-transition-old(*.grow),
+::view-transition-new(*.shrink) {
+  display: none;
+}
+
+::view-transition-new(*.grow),
+::view-transition-old(*.shrink) {
+  block-size: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+
+::view-transition-new(*.grow) {
+  animation: none;
 }
 
 /* While X-ray toggles, the whole page must wipe as one image. */
@@ -388,4 +467,238 @@
 
 .prose-doc hr {
   border-color: var(--line);
+}
+
+/* ------------------------------------------------------------------
+   Dimension lines: one hairline under each section heading, drawn as the
+   section scrolls in. The finished line is the default; the animation is an
+   enhancement for browsers with scroll-driven animations.
+------------------------------------------------------------------- */
+.dim-line {
+  position: relative;
+  display: block;
+  height: 9px;
+  margin-top: 1.25rem;
+  color: color-mix(in oklch, var(--fg) 35%, transparent);
+}
+.dim-line::before {
+  content: "";
+  position: absolute;
+  inset: 4px 0 auto;
+  border-top: 1px solid currentColor;
+}
+.dim-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-inline: 1px solid currentColor;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .dim-line::before {
+      transform-origin: center;
+      animation: dim-draw linear both;
+      /* Firefox only runs scroll-driven animations with a non-zero duration. */
+      animation-duration: 1ms;
+      animation-timeline: view();
+      /* Short range so the line completes even for the last section on the page. */
+      animation-range: entry 0% cover 12%;
+    }
+  }
+}
+
+@keyframes dim-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ------------------------------------------------------------------
+   Drafting crosshair (X-ray only, created by src/scripts/xray-inspect.ts)
+------------------------------------------------------------------- */
+.xray-crosshair {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+:root[data-xray="on"] .xray-crosshair[data-live] {
+  display: block;
+  opacity: 1;
+}
+.xray-crosshair > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.xh-x {
+  width: 100%;
+  border-top: 1px dashed color-mix(in oklch, var(--accent) 55%, transparent);
+}
+.xh-y {
+  height: 100%;
+  border-left: 1px dashed color-mix(in oklch, var(--accent) 55%, transparent);
+}
+.xh-read {
+  padding: 0.125rem 0.375rem;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------
+   Theme switch: a short crossfade, kept apart from the X-ray shutter by its
+   view-transition type (set in src/scripts/theme.ts).
+------------------------------------------------------------------- */
+:root:active-view-transition-type(theme) .vt {
+  view-transition-name: none;
+}
+:root:active-view-transition-type(theme)::view-transition-old(root),
+:root:active-view-transition-type(theme)::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+
+/* ------------------------------------------------------------------
+   Print: each page prints as a drawing sheet in positive (light) ink, with a
+   sheet frame and a title block repeated on every page.
+------------------------------------------------------------------- */
+.print-only {
+  display: none;
+}
+
+@media print {
+  :root,
+  :root[data-theme="dark"],
+  :root[data-xray="on"] {
+    --bg: #fff;
+    --surface: #fff;
+    --fg: #111;
+    --muted: #444;
+    --line: #bbb;
+    --accent: #b8420f;
+    --accent-fg: #fff;
+    color-scheme: light;
+  }
+
+  @page {
+    size: A4;
+    margin: 12mm 12mm 22mm;
+  }
+
+  html {
+    font-size: 12px;
+  }
+
+  body {
+    background: none !important;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  /* Keep content clear of the sheet frame. */
+  main {
+    padding: 8mm 10mm 0;
+  }
+
+  .no-print,
+  .xray-only,
+  .xray-tag,
+  .scan,
+  [data-docnav],
+  [data-site-header],
+  .xray-crosshair {
+    display: none !important;
+  }
+
+  [data-xray-target] {
+    outline: none !important;
+  }
+
+  /* Running text prints its link addresses, since paper cannot be clicked. */
+  .prose-doc a[href^="http"]::after {
+    content: " <" attr(href) ">";
+    font-family: var(--font-mono);
+    font-size: 0.75em;
+    color: var(--muted);
+    word-break: break-all;
+  }
+
+  section,
+  figure,
+  table,
+  li {
+    break-inside: avoid;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  /* Sheet frame and title block, repeated on every printed page. */
+  .print-sheet {
+    position: fixed;
+    inset: 0;
+    border: 0.75pt solid #111;
+    pointer-events: none;
+  }
+  .print-title-block {
+    position: fixed;
+    right: 0;
+    bottom: -18mm;
+    display: grid;
+    grid-template-columns: auto auto auto;
+    border: 0.75pt solid #111;
+    font-family: var(--font-mono);
+    font-size: 8pt;
+    background: #fff;
+  }
+  .print-title-block > span {
+    padding: 1.5mm 3mm;
+    border-left: 0.75pt solid #111;
+  }
+  .print-title-block > span:first-child {
+    border-left: 0;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Fig. 0: a balloon and its parts-list row highlight each other on hover.
+   Pure CSS; the parts list stays the accessible source of the same facts.
+------------------------------------------------------------------- */
+.balloon circle:not([fill]) {
+  pointer-events: all;
+}
+.balloon :is(circle, line, text),
+[data-part-row] .part-n {
+  transition: fill 150ms, stroke-width 150ms, background-color 150ms, color 150ms;
+}
+.doc-head:has([data-part-row="1"]:hover, [data-balloon="1"]:hover) [data-balloon="1"] circle:not([fill]),
+.doc-head:has([data-part-row="2"]:hover, [data-balloon="2"]:hover) [data-balloon="2"] circle:not([fill]),
+.doc-head:has([data-part-row="3"]:hover, [data-balloon="3"]:hover) [data-balloon="3"] circle:not([fill]) {
+  fill: var(--accent);
+}
+.doc-head:has([data-part-row="1"]:hover, [data-balloon="1"]:hover) [data-balloon="1"] text,
+.doc-head:has([data-part-row="2"]:hover, [data-balloon="2"]:hover) [data-balloon="2"] text,
+.doc-head:has([data-part-row="3"]:hover, [data-balloon="3"]:hover) [data-balloon="3"] text {
+  fill: var(--accent-fg);
+}
+.doc-head:has([data-part-row="1"]:hover, [data-balloon="1"]:hover) [data-balloon="1"] line,
+.doc-head:has([data-part-row="2"]:hover, [data-balloon="2"]:hover) [data-balloon="2"] line,
+.doc-head:has([data-part-row="3"]:hover, [data-balloon="3"]:hover) [data-balloon="3"] line {
+  stroke-width: 2;
+}
+.doc-head:has([data-part-row="1"]:hover, [data-balloon="1"]:hover) [data-part-row="1"] .part-n,
+.doc-head:has([data-part-row="2"]:hover, [data-balloon="2"]:hover) [data-part-row="2"] .part-n,
+.doc-head:has([data-part-row="3"]:hover, [data-balloon="3"]:hover) [data-part-row="3"] .part-n {
+  background: var(--accent);
+  color: var(--accent-fg);
 }

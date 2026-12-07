@@ -1,0 +1,172 @@
+---
+/**
+ * CV generated from the same data as the portfolio (src/config/site.ts and the
+ * project collection), so the two never drift apart. One plain column that
+ * reads well on screen, prints to A4 and parses cleanly in applicant tracking
+ * systems.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import XrayTag from '../components/XrayTag.astro';
+import { site } from '../config/site';
+import { buildInfo } from '../lib/build';
+import { getProjects } from '../lib/projects';
+
+const projects = await getProjects();
+const languages = site.profile.facts.find((fact) => fact.label === 'Languages')?.value;
+---
+
+<BaseLayout title="CV" description={`CV of ${site.name}, ${site.role} in ${site.location}.`}>
+  <article data-xray-target class="cv mx-auto max-w-3xl px-4 py-16 sm:px-8 print:max-w-none print:p-0">
+    <XrayTag component="CV" file="src/pages/cv.astro" inset />
+
+    <div class="no-print mb-10 flex flex-wrap items-center justify-between gap-4 font-mono text-xs tracking-[0.14em] uppercase">
+      <a href="/" class="text-muted hover:text-fg">← Portfolio</a>
+      <button type="button" data-print class="hidden border border-fg px-3 py-2 text-fg hover:bg-fg hover:text-bg [.js_&]:inline-block">
+        Print or save as PDF
+      </button>
+    </div>
+
+    <header>
+      <h1 class="text-4xl font-medium tracking-[-0.03em]">{site.name}</h1>
+      <p class="mt-1 text-xl text-muted">{site.role} · {site.location}</p>
+      <p class="mt-3 font-mono text-xs leading-relaxed">
+        <a href={`mailto:${site.email}`} class="underline decoration-accent underline-offset-2">{site.email}</a>
+        {
+          site.socials.map((link) => (
+            <>
+              {' · '}
+              <a href={link.href} class="underline decoration-accent underline-offset-2">
+                {link.href.replace(/^https?:\/\/(www\.)?/, '')}
+              </a>
+            </>
+          ))
+        }
+      </p>
+    </header>
+
+    <section>
+      <h2>Summary</h2>
+      <p class="leading-relaxed">{site.abstract}</p>
+    </section>
+
+    <section>
+      <h2>Experience</h2>
+      {
+        site.experience.map((job) => (
+          <div class="entry">
+            <p class="entry-head">
+              <span><strong>{job.role}</strong>, {job.company}</span>
+              <span class="entry-date">{job.period}</span>
+            </p>
+            <p class="leading-relaxed">{job.summary}</p>
+          </div>
+        ))
+      }
+    </section>
+
+    <section>
+      <h2>Selected projects</h2>
+      {
+        projects.map((project) => (
+          <div class="entry">
+            <p class="entry-head">
+              <span><strong>{project.data.title}</strong>, {project.data.context}</span>
+              <span class="entry-date">{project.data.year}</span>
+            </p>
+            <p class="leading-relaxed">{project.data.summary}</p>
+            <p class="mt-1 font-mono text-xs text-muted">{project.data.stack.join(' · ')}</p>
+          </div>
+        ))
+      }
+    </section>
+
+    <section>
+      <h2>Skills</h2>
+      <dl class="space-y-1.5">
+        {
+          site.toolbox.map((group) => (
+            <div class="grid gap-x-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
+              <dt class="font-medium">{group.group}</dt>
+              <dd class="text-muted">{group.items.join(', ')}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section>
+      <h2>Education</h2>
+      {
+        site.education.map((item) => (
+          <div class="entry">
+            <p class="entry-head">
+              <span><strong>{item.qualification}</strong>, {item.school}</span>
+              <span class="entry-date">{item.period}</span>
+            </p>
+          </div>
+        ))
+      }
+    </section>
+
+    {
+      languages && (
+        <section>
+          <h2>Languages</h2>
+          <p>{languages}</p>
+        </section>
+      )
+    }
+
+    <p class="mt-12 font-mono text-xs text-muted">
+      Generated from {new URL('/', Astro.site).host} on {buildInfo.date}{buildInfo.revision && ` · rev ${buildInfo.revision.hash}`}.
+    </p>
+  </article>
+</BaseLayout>
+
+<script>
+  document.querySelector('[data-print]')?.addEventListener('click', () => print());
+</script>
+
+<style>
+  section {
+    margin-top: 2.5rem;
+  }
+  h2 {
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.375rem;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .entry + .entry {
+    margin-top: 1.25rem;
+  }
+  .entry-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin-bottom: 0.25rem;
+  }
+  .entry-date {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  @media print {
+    section {
+      margin-top: 1.25rem;
+    }
+    .entry + .entry {
+      margin-top: 0.75rem;
+    }
+    /* The CV prints its addresses inline already. */
+    .cv a::after {
+      content: none !important;
+    }
+  }
+</style>

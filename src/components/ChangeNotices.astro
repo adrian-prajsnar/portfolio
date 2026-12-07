@@ -1,0 +1,77 @@
+---
+/**
+ * A case study's decision log, set as engineering change notices: what was
+ * decided and why, plus the rejected option and constraint where recorded.
+ * Hindsight and tool use close it, like the general notes on a drawing.
+ */
+interface Props {
+  id: string;
+  decisions: { decision: string; why: string; rejected?: string; constraint?: string }[];
+  hindsight?: string;
+  assistance?: string;
+}
+
+const { id, decisions, hindsight, assistance } = Astro.props;
+---
+
+<section aria-labelledby={id}>
+  <h2 id={id}>Decisions</h2>
+  <ol class="notices mt-6 border-t border-line">
+    {
+      decisions.map((item, i) => (
+        <li class="grid gap-x-6 gap-y-2 border-b border-line py-5 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
+          <p class="font-mono text-xs tracking-[0.14em] text-accent uppercase sm:pt-1">ECN-{String(i + 1).padStart(2, '0')}</p>
+          <div>
+            <p class="font-medium text-fg">{item.decision}</p>
+            <p class="mt-1 text-muted">{item.why}</p>
+            {(item.rejected || item.constraint) && (
+              <dl class="mt-3 grid gap-x-4 gap-y-1 font-mono text-xs sm:grid-cols-[7rem_minmax(0,1fr)]">
+                {item.rejected && (
+                  <>
+                    <dt class="tracking-[0.14em] text-muted uppercase">Rejected</dt>
+                    <dd>{item.rejected}</dd>
+                  </>
+                )}
+                {item.constraint && (
+                  <>
+                    <dt class="tracking-[0.14em] text-muted uppercase">Constraint</dt>
+                    <dd>{item.constraint}</dd>
+                  </>
+                )}
+              </dl>
+            )}
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  {
+    (hindsight || assistance) && (
+      <dl class="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
+        {hindsight && (
+          <>
+            <dt class="font-mono text-xs tracking-[0.14em] text-muted uppercase sm:pt-1">Hindsight</dt>
+            <dd>{hindsight}</dd>
+          </>
+        )}
+        {assistance && (
+          <>
+            <dt class="font-mono text-xs tracking-[0.14em] text-muted uppercase sm:pt-1">Tools</dt>
+            <dd>{assistance}</dd>
+          </>
+        )}
+      </dl>
+    )
+  }
+</section>
+
+<style>
+  /* Outweigh the case-study prose list styles: these rows carry their own numbers. */
+  .notices {
+    list-style: none;
+    padding-left: 0;
+  }
+  .notices > li {
+    margin-top: 0;
+  }
+</style>

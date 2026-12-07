@@ -14,6 +14,15 @@ links:
   repo: https://github.com/adrian-prajsnar/weigh-way
 order: 0
 tint: oklch(0.62 0.17 155)
+decisions:
+  - decision: Row Level Security on every user table.
+    why: Each account can only read and change its own records, enforced by the database rather than by app code.
+  - decision: Height kept as a history, not a single value.
+    why: BMI for each weight entry uses the height measured at that time, so old entries stay correct.
+  - decision: Preferences and the session on the device, measurements in the cloud.
+    why: Measurements sync between devices; settings and the session stay local.
+  - decision: Releases cut from commit history.
+    why: Conventional Commits and semantic-release version every release, so Android and iOS builds ship without manual steps.
 ---
 
 import Walkthrough from '../../components/doc/Walkthrough.astro';

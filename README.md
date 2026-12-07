@@ -5,7 +5,17 @@ It is a fully static site, so it can be hosted for free on Vercel, Netlify, Clou
 
 The signature feature is **X-ray mode** (button in the header, or press `X`): the page redraws itself as an annotated blueprint showing the layout grid, which component renders each section, how much JavaScript it ships, the commit that last changed it, and a ledger of page weight and Web Vitals measured live in the visitor's browser. Link straight to it with `?xray`.
 
-The document head carries a title block with build facts and this page load's measured weight, requests and layout shift (`src/components/TitleBlock.astro`). On the first page of a browser tab, a short arrival (under 2 s, skipped by any input, off under reduced motion) plots the layout grid and sweeps one X-ray band across the head (`src/components/ArrivalScan.astro`, flag set in `BaseLayout.astro`). Case studies without a `cover` image open with a generated spec sheet instead.
+The document head opens with "Fig. 0 — Author", a line drawing of me with numbered balloons keyed to a parts list (`src/components/AuthorFigure.astro`, `AuthorParts.astro`, data in `src/lib/author.ts`); a balloon with my initials (`AuthorMark.astro`) then walks down the contents rail to the current section. On the first page of a browser tab, a short arrival (under 2 s, skipped by any input, off under reduced motion) plots the layout grid and sweeps one X-ray band across the head (`src/components/ArrivalScan.astro`, flag set in `BaseLayout.astro`). Case studies without a `cover` image open with a generated spec sheet instead.
+
+Other drawing conventions the site follows:
+
+- **Revisions** (footer): generated from Git. Every `feat:` commit becomes a lettered revision (A, B, C…), so the table needs no upkeep (`revisionHistory()` in `src/lib/git.ts`).
+- **Decisions** (case studies): optional `decisions`, `hindsight` and `assistance` frontmatter fields render as numbered change notices (`src/components/ChangeNotices.astro`).
+- **Contact** is a transmittal sheet with copy button, dated status, CV link, a generated `.vcf` card and a pre-filled request email (`src/components/Transmittal.astro`).
+- **Print**: every page prints as an A4 drawing sheet with a frame and title block; `/cv/` is generated from the same data and prints to PDF.
+- **Link previews**: `/og/*.png` cards are rendered at build time with Satori and resvg (`src/pages/og/`). Fonts for them live in `src/assets/og-fonts/` (OFL).
+- **X-ray ledger** also shows JS and page budgets, prerender status and automated accessibility counts; a crosshair with grid coordinates follows the mouse in X-ray mode.
+- **404** is a superseded sheet that suggests the closest existing page.
 
 ## Commands
 

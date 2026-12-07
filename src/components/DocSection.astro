@@ -19,7 +19,8 @@ const { id, number, title, component, file, js } = Astro.props;
   <h2 data-xray-type class="text-2xl font-medium tracking-[-0.02em] md:text-3xl">
     <span class="mr-4 align-[0.3em] font-mono text-sm text-accent">§{number}</span>{title}
   </h2>
-  <div class="mt-10">
+  <span class="dim-line" aria-hidden="true"></span>
+  <div class="mt-8">
     <slot />
   </div>
 </section>

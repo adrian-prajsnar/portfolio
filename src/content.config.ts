@@ -36,6 +36,24 @@ const projects = defineCollection({
       /** Colour of the index swatch and generated cover when there is no image. Any CSS colour. */
       tint: z.string().default('oklch(0.64 0.2 40)'),
       draft: z.boolean().default(false),
+      /**
+       * Decision log, shown as numbered change notices after the case study.
+       * Only record what really happened; the rejected option and constraint are optional.
+       */
+      decisions: z
+        .array(
+          z.object({
+            decision: z.string(),
+            why: z.string(),
+            rejected: z.string().optional(),
+            constraint: z.string().optional(),
+          }),
+        )
+        .default([]),
+      /** What I would change now, in a sentence or two. */
+      hindsight: z.string().optional(),
+      /** How tools, including AI, were used on this project. */
+      assistance: z.string().optional(),
     }),
 });
 

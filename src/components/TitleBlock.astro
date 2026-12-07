@@ -1,56 +1,9 @@
 ---
-/**
- * The document head's title block, set like the title block on an engineering
- * drawing. Build facts come from build time; page weight, requests and layout
- * shift are measured in the visitor's browser for this page load. Every value
- * sits in a fixed cell, so filling them in never moves anything.
- */
-import { site } from '../config/site';
-import { buildInfo } from '../lib/build';
-
-const facts = [
-  { label: 'Status', value: site.status.label, wide: true, dot: site.status.open },
-  { label: 'Location', value: site.location, wide: true },
-  { label: 'Primary stack', value: site.primaryStack.join(', '), wide: true },
-  { label: 'Built', value: buildInfo.date },
-  buildInfo.revision ? { label: 'Revision', value: buildInfo.revision.hash } : { label: 'Rendering', value: 'Static HTML' },
-];
-
-const measured = [
-  { key: 'total', label: 'This page' },
-  { key: 'requests', label: 'Requests' },
-  { key: 'js', label: 'JavaScript' },
-  { key: 'cls', label: 'Layout shift' },
-];
+/** The document head's view switch: Drawing or X-ray. Needs JS, so hidden without it. */
 ---
 
 <div class="title-block font-mono text-xs" data-title-block>
-  <dl class="grid grid-cols-2 border-t border-l border-line">
-    {
-      facts.map((fact) => (
-        <div class:list={['cell', fact.wide && 'col-span-2']}>
-          <dt>{fact.label}</dt>
-          <dd class="flex items-center gap-2">
-            {fact.dot && <span class="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
-            {fact.value}
-          </dd>
-        </div>
-      ))
-    }
-    {
-      measured.map((metric) => (
-        <div class="cell hidden [.js_&]:block">
-          <dt>{metric.label}</dt>
-          <dd class="tabular-nums whitespace-nowrap" data-page-metric={metric.key}>
-            …
-          </dd>
-        </div>
-      ))
-    }
-  </dl>
-  <p class="mt-2 hidden text-muted [.js_&]:block">Measured in your browser, this load.</p>
-
-  <div class="mt-5 hidden items-center gap-3 [.js_&]:flex" role="group" aria-label="Page view">
+  <div class="hidden items-center gap-3 [.js_&]:flex" role="group" aria-label="Page view">
     <span class="tracking-[0.14em] text-muted uppercase">View</span>
     <span class="flex">
       <button type="button" data-xray-set="off" aria-pressed="true" class="view-seg">Drawing</button>
@@ -61,48 +14,7 @@ const measured = [
   </div>
 </div>
 
-<script>
-  import { formatBytes, measureWeight, onLayoutShift } from '../scripts/page-metrics';
-
-  const block = document.querySelector<HTMLElement>('[data-title-block]');
-  const set = (key: string, value: string) => {
-    const el = block?.querySelector<HTMLElement>(`[data-page-metric="${key}"]`);
-    if (el) el.textContent = value;
-  };
-
-  const renderWeight = () => {
-    const weight = measureWeight();
-    set('total', formatBytes(weight.total));
-    set('requests', String(weight.requests));
-    set('js', formatBytes(weight.js));
-  };
-
-  if (block) {
-    if (document.readyState === 'complete') renderWeight();
-    else addEventListener('load', renderWeight, { once: true });
-    // Files fetched later (fonts, the map view's code) are added as they arrive.
-    new PerformanceObserver(renderWeight).observe({ type: 'resource' });
-    onLayoutShift((cls) => set('cls', cls === null ? 'n/a' : cls.toFixed(3)));
-  }
-</script>
-
 <style>
-  .cell {
-    min-width: 0;
-    padding: 0.5rem 0.75rem;
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-  dt {
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--muted);
-    font-size: 0.625rem;
-  }
-  dd {
-    margin-top: 0.25rem;
-    color: var(--fg);
-  }
   .view-seg {
     border: 1px solid var(--line);
     padding: 0.375rem 0.75rem;
