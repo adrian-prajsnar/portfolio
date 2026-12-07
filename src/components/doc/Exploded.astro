@@ -1,0 +1,326 @@
+---
+/**
+ * An exploded assembly drawing of a system: each layer is an isometric plate,
+ * numbered with a balloon and keyed to a parts list. As the figure scrolls
+ * into view the plates separate along the assembly axis (CSS scroll-driven
+ * animation, no JavaScript). The exploded state is the default, so browsers
+ * without scroll timelines and readers who prefer reduced motion see the
+ * finished drawing.
+ *
+ * A named slot "detail" (e.g. a <DetailCallout>) is pinned to the base plate,
+ * the last one, which stays still while the others move.
+ */
+import XrayTag from '../XrayTag.astro';
+
+interface Plate {
+  label: string;
+  /** One line, shown beside the balloon and in the parts list. */
+  note: string;
+}
+
+interface Props {
+  title: string;
+  /** Top to bottom; the last plate is the base. */
+  plates: Plate[];
+}
+
+const { title, plates } = Astro.props;
+
+// Isometric projection of a W × D plate, T thick.
+const W = 210;
+const D = 130;
+const T = 8;
+const GAP = 64; // vertical distance between exploded plates
+const COS = Math.cos(Math.PI / 6);
+const SIN = 0.5;
+const PAD = 24;
+const cx = PAD + D * COS; // top corner of each plate's top face
+const LABEL_X = cx + W * COS + 56;
+const VB_W = 720;
+const VB_H = PAD * 2 + (plates.length - 1) * GAP + (W + D) * SIN + T + 20;
+
+const pt = (x: number, y: number, top: number) => [cx + (x - y) * COS, top + (x + y) * SIN] as const;
+const poly = (points: (readonly [number, number])[]) => points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+
+const drawn = plates.map((plate, i) => {
+  const top = PAD + i * GAP;
+  const p0 = pt(0, 0, top);
+  const p1 = pt(W, 0, top);
+  const p2 = pt(W, D, top);
+  const p3 = pt(0, D, top);
+  const down = ([x, y]: readonly [number, number]) => [x, y + T] as const;
+  // Distance this plate travels to rest on the one below it when assembled.
+  const collapse = (plates.length - 1 - i) * (GAP - T - 2);
+  // Text laid in the plane of the top face, along its back edge: the strip
+  // that the plate below never covers.
+  const [fx, fy] = pt(22, 26, top);
+  const face = `matrix(${COS} ${SIN} ${-COS} ${SIN} ${fx.toFixed(1)} ${fy.toFixed(1)})`;
+  return {
+    ...plate,
+    n: i + 1,
+    base: i === plates.length - 1,
+    collapse,
+    top: poly([p0, p1, p2, p3]),
+    left: poly([p3, p2, down(p2), down(p3)]),
+    right: poly([p2, p1, down(p1), down(p2)]),
+    face,
+    leader: { x1: p1[0] + 4, y1: p1[1], x2: LABEL_X - 12, y2: p1[1] },
+    balloon: { x: LABEL_X, y: p1[1] },
+    centre: pt(W / 2, D / 2, top),
+    // Clear of the lettering on the face, toward the front corner.
+    detail: pt(W * 0.64, D * 0.66, top),
+  };
+});
+
+const base = drawn[drawn.length - 1];
+const axisX = base.centre[0];
+const hasDetail = Astro.slots.has('detail');
+// The HTML callout sits on the detail circle's upper-right edge, placed as a share of the drawing.
+const DETAIL_R = 30;
+const detailAt = {
+  x: ((base.detail[0] + DETAIL_R * Math.SQRT1_2) / VB_W) * 100,
+  y: ((base.detail[1] - DETAIL_R * Math.SQRT1_2) / VB_H) * 100,
+};
+const titleId = `assy-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+---
+
+<figure class="doc-wide assy" data-xray-target>
+  <XrayTag component="Exploded" file="src/components/doc/Exploded.astro" js="none (CSS scroll timeline)" />
+  <div class="assy-sheet">
+    <div class="assy-drawing">
+      <div class="assy-canvas">
+      <svg viewBox={`0 0 ${VB_W} ${VB_H.toFixed(0)}`} role="img" aria-labelledby={titleId} class="assy-svg">
+        <title id={titleId}>{`Exploded assembly drawing: ${title}. Parts listed below.`}</title>
+        <!-- Assembly axis, drawn as a chain (centre) line. -->
+        <line class="assy-axis" x1={axisX} y1={PAD / 2} x2={axisX} y2={VB_H - 6} />
+        {
+          drawn.map((plate) => (
+            <g class:list={['plate', plate.base && 'plate-base']} style={`--collapse: ${plate.collapse}px`}>
+              <polygon class="plate-side" points={plate.left} />
+              <polygon class="plate-side plate-side-r" points={plate.right} />
+              <polygon class="plate-top" points={plate.top} />
+              <text class="plate-face" transform={plate.face}>{plate.label}</text>
+              <g class="plate-label">
+                <line class="leader" x1={plate.leader.x1} y1={plate.leader.y1} x2={plate.leader.x2} y2={plate.leader.y2} />
+                <circle class="balloon" cx={plate.balloon.x} cy={plate.balloon.y} r="11" />
+                <text class="balloon-n" x={plate.balloon.x} y={plate.balloon.y}>{plate.n}</text>
+                <text class="label-name" x={plate.balloon.x + 20} y={plate.balloon.y - 3}>{plate.label}</text>
+                <text class="label-note" x={plate.balloon.x + 20} y={plate.balloon.y + 11}>{plate.note}</text>
+              </g>
+            </g>
+          ))
+        }
+        {hasDetail && <circle class="detail-zone" cx={base.detail[0]} cy={base.detail[1]} r={DETAIL_R} />}
+      </svg>
+      {
+        hasDetail && (
+          <div class="assy-detail" style={`left: ${detailAt.x.toFixed(2)}%; top: ${detailAt.y.toFixed(2)}%`}>
+            <slot name="detail" />
+          </div>
+        )
+      }
+      </div>
+    </div>
+
+    <ol class="assy-parts font-mono text-xs" aria-label={`Parts list: ${title}`}>
+      {
+        drawn.map((plate) => (
+          <li>
+            <span class="assy-parts-n" aria-hidden="true">{plate.n}</span>
+            <span>
+              <span class="text-fg">{plate.label}</span>
+              <span class="text-muted"> — {plate.note}</span>
+            </span>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+  <figcaption class="assy-caption font-iso text-xs tracking-[0.14em] uppercase">
+    <span>Fig. — Assy. dwg., exploded</span>
+    <span>{title}</span>
+    <span>Scale: NTS</span>
+  </figcaption>
+</figure>
+
+<style>
+  .assy {
+    margin-block: 3rem !important;
+    border: 1px solid var(--line);
+  }
+  .assy-sheet {
+    display: grid;
+  }
+  .assy-drawing {
+    padding: 1rem;
+  }
+  .assy-canvas {
+    position: relative;
+  }
+  .assy-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .assy-axis {
+    stroke: var(--muted);
+    stroke-width: 0.75;
+    /* Chain line: long dash, gap, short dash, gap (ISO 128 centre line). */
+    stroke-dasharray: 18 4 3 4;
+  }
+  .plate-top {
+    fill: var(--bg);
+    stroke: var(--fg);
+    stroke-width: 1;
+    stroke-linejoin: round;
+  }
+  .plate-side {
+    fill: color-mix(in oklch, var(--fg) 10%, var(--bg));
+    stroke: var(--fg);
+    stroke-width: 1;
+    stroke-linejoin: round;
+  }
+  .plate-side-r {
+    fill: color-mix(in oklch, var(--fg) 18%, var(--bg));
+  }
+  .plate-base .plate-top {
+    fill: color-mix(in oklch, var(--accent) 12%, var(--bg));
+    stroke: var(--accent);
+  }
+  .plate-face {
+    fill: var(--fg);
+    font-family: var(--font-iso);
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .leader {
+    stroke: var(--muted);
+    stroke-width: 0.75;
+  }
+  .balloon {
+    fill: var(--bg);
+    stroke: var(--accent);
+    stroke-width: 1;
+  }
+  .balloon-n {
+    fill: var(--accent);
+    font-family: var(--font-iso);
+    font-size: 12px;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .label-name {
+    fill: var(--fg);
+    font-family: var(--font-iso);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .label-note {
+    fill: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+  }
+  .detail-zone {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1;
+    stroke-dasharray: 5 3;
+  }
+  .assy-detail {
+    position: absolute;
+    translate: -50% -50%;
+  }
+  .assy-parts {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1rem;
+    border-top: 1px solid var(--line);
+  }
+  .assy-parts li {
+    display: flex;
+    gap: 0.75rem;
+  }
+  .assy-parts-n {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    color: var(--accent);
+    font-family: var(--font-iso);
+    font-size: 0.625rem;
+  }
+  .assy-caption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.625rem 1rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+  }
+
+  /* Wide screens: the drawing carries its own labels, so the parts list can go. */
+  @media (min-width: 48rem) {
+    .assy-parts {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  /* Narrow screens: the in-drawing labels are too small to read; the parts list takes over. */
+  @media (max-width: 47.99rem) {
+    .plate-label .label-name,
+    .plate-label .label-note {
+      display: none;
+    }
+  }
+
+  /* The explode: plates start stacked and separate as the figure scrolls in. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .assy-canvas {
+        view-timeline: --assy block;
+      }
+      .plate {
+        animation: assy-explode linear both;
+        /* Firefox applies a scroll-driven animation only with a non-zero duration. */
+        animation-duration: 1ms;
+        animation-range: entry 20% cover 50%;
+      }
+      .plate-label,
+      .detail-zone,
+      .assy-detail {
+        animation: assy-label linear both;
+        animation-duration: 1ms;
+        animation-range: cover 35% cover 50%;
+      }
+      /* Separate, more specific rules: the CSS minifier would otherwise fold the
+         timeline into the animation shorthand, which browsers reject outright. */
+      .assy-canvas .plate,
+      .assy-canvas .plate-label,
+      .assy-canvas .detail-zone,
+      .assy-canvas .assy-detail {
+        animation-timeline: --assy;
+      }
+    }
+  }
+  @keyframes assy-explode {
+    from {
+      transform: translateY(var(--collapse));
+    }
+  }
+  @keyframes assy-label {
+    from {
+      opacity: 0;
+    }
+  }
+</style>

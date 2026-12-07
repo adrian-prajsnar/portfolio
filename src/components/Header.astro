@@ -1,19 +1,20 @@
 ---
 import { site } from '../config/site';
+import { href } from '../lib/url';
 
 const nav = [
-  { label: 'Index', href: '/#index' },
-  { label: 'Profile', href: '/#profile' },
-  { label: 'Background', href: '/#background' },
-  { label: 'Toolbox', href: '/#toolbox' },
-  { label: 'Method', href: '/#method' },
-  { label: 'Contact', href: '/#contact' },
+  { label: 'Index', href: href('/#index') },
+  { label: 'Profile', href: href('/#profile') },
+  { label: 'Background', href: href('/#background') },
+  { label: 'Toolbox', href: href('/#toolbox') },
+  { label: 'Method', href: href('/#method') },
+  { label: 'Contact', href: href('/#contact') },
 ];
 ---
 
 <header data-site-header class="vt sticky top-0 z-50 border-b border-line bg-bg/85 backdrop-blur-md" style="--vt: site-header">
   <div class="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
-    <a href="/" class="font-mono text-sm">
+    <a href={href('/')} class="font-mono text-sm">
       <span class="font-medium">{site.name}</span><span class="hidden text-muted sm:inline"> / Portfolio</span>
     </a>
 

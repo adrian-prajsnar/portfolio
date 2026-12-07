@@ -1,0 +1,297 @@
+---
+/**
+ * Sheet R-1: a runnable replica of WeighWay's measurement tables. SQLite,
+ * compiled to WebAssembly (sql.js), loads only when the reader first runs a
+ * query. Without JavaScript the schema and queries are shown as text.
+ */
+import XrayTag from '../XrayTag.astro';
+import { queries, schema } from '../../scripts/replica-data';
+---
+
+<figure class="doc-wide replica font-mono text-xs" data-replica data-xray-target>
+  <XrayTag component="Replica" file="src/components/doc/Replica.astro" js="SQLite (WASM), loaded on first run" />
+  <div class="replica-head">
+    <span class="font-iso tracking-[0.14em] text-accent uppercase">Sheet R-1 · Replica</span>
+    <span class="text-muted">Not production data</span>
+  </div>
+
+  <div class="p-4 sm:p-5">
+    <p class="font-sans text-base text-fg">WeighWay’s measurement tables, running in your browser.</p>
+    <p class="mt-2 max-w-prose text-muted">
+      Same keys and checks as the production schema, filled with 120 days of made-up entries for two people. Pick a query, edit it, run it.
+    </p>
+
+    <details class="mt-4">
+      <summary class="cursor-pointer tracking-[0.14em] text-muted uppercase hover:text-fg">Schema</summary>
+      <pre class="replica-code mt-3"><code>{schema}</code></pre>
+    </details>
+
+    <!-- Without JavaScript: the queries as text. -->
+    <ol class="replica-static mt-5 space-y-5">
+      {
+        queries.map((query, i) => (
+          <li>
+            <p class="text-fg">
+              <span class="font-iso text-accent">Q{i + 1}</span> {query.title}
+            </p>
+            <p class="mt-1 text-muted">{query.note}</p>
+            <pre class="replica-code mt-2"><code>{query.sql}</code></pre>
+          </li>
+        ))
+      }
+    </ol>
+
+    <!-- With JavaScript: a small console. -->
+    <div class="replica-console mt-5">
+      <div role="group" aria-label="Queries" class="flex flex-wrap gap-1">
+        {
+          queries.map((query, i) => (
+            <button type="button" class="replica-tab" data-query={query.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+              <span class="font-iso">Q{i + 1}</span> {query.title}
+            </button>
+          ))
+        }
+      </div>
+      <p class="mt-3 text-muted" data-query-note>{queries[0].note}</p>
+      <label class="sr-only" for="replica-sql">SQL to run</label>
+      <textarea id="replica-sql" class="replica-code replica-input mt-3" spellcheck="false" rows="11" data-sql>{queries[0].sql}</textarea>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <button type="button" class="replica-run" data-run>Boot engine and run</button>
+        <button type="button" class="replica-tab" data-explain>Explain plan</button>
+        <button type="button" class="replica-tab" data-reset hidden>Reset data</button>
+        <span class="text-muted" data-status>Loads SQLite as WebAssembly on first run (about 19 kB JS + 337 kB WASM, compressed). The X-ray ledger counts it.</span>
+      </div>
+      <div class="replica-result mt-4" data-result aria-live="polite"></div>
+    </div>
+  </div>
+  <figcaption class="replica-caption">
+    <span>Fig. — Replica of WeighWay’s <code>weight_entries</code> and <code>height_entries</code></span>
+    <span>SQLite stand-in for Postgres · RLS not modelled</span>
+  </figcaption>
+</figure>
+
+<script>
+  import type { Database, SqlJsStatic } from 'sql.js';
+  import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
+  import { queries, schema, seedSql } from '../../scripts/replica-data';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-replica]')) {
+    const sql = root.querySelector<HTMLTextAreaElement>('[data-sql]')!;
+    const note = root.querySelector<HTMLElement>('[data-query-note]')!;
+    const status = root.querySelector<HTMLElement>('[data-status]')!;
+    const result = root.querySelector<HTMLElement>('[data-result]')!;
+    const run = root.querySelector<HTMLButtonElement>('[data-run]')!;
+    const explain = root.querySelector<HTMLButtonElement>('[data-explain]')!;
+    const reset = root.querySelector<HTMLButtonElement>('[data-reset]')!;
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-query]')];
+
+    let engine: Promise<SqlJsStatic> | null = null;
+    let db: Database | null = null;
+
+    const load = async () => {
+      engine ??= import('sql.js').then(({ default: initSqlJs }) => initSqlJs({ locateFile: () => wasmUrl }));
+      let SQL: SqlJsStatic;
+      try {
+        SQL = await engine;
+      } catch (error) {
+        // Let the next click retry the download instead of reusing the failure.
+        engine = null;
+        status.textContent = 'SQLite could not be loaded. Check the connection and run again.';
+        throw error;
+      }
+      db?.close();
+      const started = performance.now();
+      db = new SQL.Database();
+      db.exec(schema);
+      db.exec(seedSql());
+      const version = db.exec('SELECT sqlite_version()')[0].values[0][0];
+      const rows = db.exec('SELECT (SELECT COUNT(*) FROM weight_entries) + (SELECT COUNT(*) FROM height_entries)')[0].values[0][0];
+      status.textContent = `SQLite ${version} · ${rows} rows seeded in ${Math.round(performance.now() - started)} ms`;
+      run.textContent = 'Run';
+      reset.hidden = false;
+      return db;
+    };
+
+    const show = async (text: string) => {
+      run.disabled = explain.disabled = true;
+      try {
+        if (!db) {
+          status.textContent = 'Loading SQLite…';
+          await load();
+        }
+        const started = performance.now();
+        const sets = db!.exec(text);
+        const elapsed = (performance.now() - started).toFixed(1);
+        const last = sets.at(-1);
+        result.replaceChildren();
+        if (!last) {
+          result.append(line(`Done in ${elapsed} ms. No rows returned.`));
+          return;
+        }
+        const table = document.createElement('table');
+        const head = table.createTHead().insertRow();
+        for (const column of last.columns) {
+          const th = document.createElement('th');
+          th.scope = 'col';
+          th.textContent = column;
+          head.append(th);
+        }
+        const body = table.createTBody();
+        for (const values of last.values.slice(0, 50)) {
+          const row = body.insertRow();
+          for (const value of values) row.insertCell().textContent = value === null ? 'NULL' : String(value);
+        }
+        const wrap = document.createElement('div');
+        wrap.className = 'overflow-x-auto';
+        wrap.append(table);
+        const more = last.values.length > 50 ? ` (first 50 shown)` : '';
+        result.append(wrap, line(`${last.values.length} row${last.values.length === 1 ? '' : 's'}${more} · ${elapsed} ms`));
+      } catch (error) {
+        // SQL errors are part of the demo (e.g. the CHECK constraint), so they are shown, not hidden.
+        result.replaceChildren(line(`Error: ${error instanceof Error ? error.message : String(error)}`, 'replica-error'));
+      } finally {
+        run.disabled = explain.disabled = false;
+      }
+    };
+
+    function line(text: string, className = 'mt-2 text-muted') {
+      const p = document.createElement('p');
+      p.className = className;
+      p.textContent = text;
+      return p;
+    }
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        const query = queries.find((item) => item.id === tab.dataset.query);
+        if (!query) return;
+        for (const other of tabs) other.setAttribute('aria-pressed', String(other === tab));
+        sql.value = query.sql;
+        note.textContent = query.note;
+        result.replaceChildren();
+      });
+    }
+
+    run.addEventListener('click', () => show(sql.value));
+    explain.addEventListener('click', () => show(`EXPLAIN QUERY PLAN ${sql.value.trim().replace(/;\s*$/, '')}`));
+    reset.addEventListener('click', async () => {
+      await load();
+      result.replaceChildren(line('Data reset to the original seed.'));
+    });
+    sql.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        show(sql.value);
+      }
+    });
+  }
+</script>
+
+<style>
+  .replica {
+    margin-block: 3rem !important;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .replica-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid var(--line);
+    /* ISO 45° hatching: this sheet is a cut through the real system. */
+    background: repeating-linear-gradient(-45deg, color-mix(in oklch, var(--fg) 7%, transparent) 0 1px, transparent 1px 7px);
+  }
+  .replica-code {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.6;
+    white-space: pre;
+  }
+  .replica-input {
+    resize: vertical;
+    min-height: 12rem;
+  }
+  .replica-input:focus-visible {
+    outline-offset: 2px;
+  }
+  .replica-tab,
+  .replica-run {
+    border: 1px solid var(--line);
+    padding: 0.375rem 0.625rem;
+    color: var(--muted);
+    text-align: left;
+  }
+  .replica-tab:hover {
+    border-color: var(--fg);
+    color: var(--fg);
+  }
+  .replica-tab[aria-pressed='true'] {
+    border-color: var(--fg);
+    color: var(--fg);
+  }
+  .replica-run {
+    border-color: var(--fg);
+    background: var(--fg);
+    color: var(--bg);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .replica-run:disabled,
+  .replica-tab:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .replica-result :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .replica-result :global(th),
+  .replica-result :global(td) {
+    padding: 0.375rem 0.75rem 0.375rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .replica-result :global(th) {
+    font-weight: 400;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.625rem;
+  }
+  .replica-result :global(.replica-error) {
+    border-left: 2px solid var(--accent);
+    padding-left: 0.75rem;
+    color: var(--fg);
+  }
+  .replica-caption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.625rem 1rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+  }
+
+  /* No JS: static list. With JS: the console. */
+  .replica-console {
+    display: none;
+  }
+  :global(.js) .replica-console {
+    display: block;
+  }
+  :global(.js) .replica-static {
+    display: none;
+  }
+</style>

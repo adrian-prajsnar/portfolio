@@ -19,7 +19,8 @@ interface Props {
 
 const { component, file, js = 'none', inset = false } = Astro.props;
 const revision = lastRevision(file);
-const sourceHref = site.sourceRepo ? `${site.sourceRepo}/blob/${site.sourceBranch}/${file}` : null;
+// Pinned to the commit that last changed the file, so the link shows exactly the code annotated here.
+const sourceHref = site.sourceRepo ? `${site.sourceRepo}/blob/${revision?.hash ?? site.sourceBranch}/${file}` : null;
 ---
 
 <p class:list={['xray-tag', inset && 'xray-tag-inset']}>

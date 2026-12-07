@@ -38,7 +38,7 @@ export const site = {
    * Public repository of this site, e.g. 'https://github.com/adrian-prajsnar/portfolio'.
    * When set, X-ray mode links every annotated section to its source file.
    */
-  sourceRepo: null as string | null,
+  sourceRepo: 'https://github.com/adrian-prajsnar/portfolio' as string | null,
   sourceBranch: 'main',
 
   /** The opening paragraph of the document: who you are and what you do. */

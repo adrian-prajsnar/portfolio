@@ -1,0 +1,118 @@
+---
+/**
+ * A drawing detail: a lettered balloon that opens an enlarged view
+ * ("DETAIL B — SCALE 4:1") of one region. Built on the Popover API, so it
+ * needs no JavaScript and closes with Esc or a click outside. Where CSS
+ * anchor positioning is supported the view opens beside its balloon;
+ * elsewhere the browser centres it.
+ */
+interface Props {
+  /** Detail letter, e.g. "B". */
+  letter: string;
+  /** Enlargement, e.g. "4:1". */
+  scale: string;
+  /** What the detail shows. */
+  title: string;
+}
+
+const { letter, scale, title } = Astro.props;
+const id = `detail-${letter.toLowerCase()}`;
+const anchor = `--${id}`;
+---
+
+<button type="button" class="detail-trigger" popovertarget={id} style={`anchor-name: ${anchor}`} aria-label={`Detail ${letter}: ${title}`}>
+  {letter}
+</button>
+<div id={id} popover class="detail-view" style={`position-anchor: ${anchor}`} role="dialog" aria-labelledby={`${id}-title`}>
+  <div class="detail-head">
+    <p id={`${id}-title`} class="font-iso tracking-[0.14em] uppercase">
+      <span class="text-accent">Detail {letter}</span> — Scale {scale}
+    </p>
+    <button type="button" popovertarget={id} popovertargetaction="hide" class="detail-close" aria-label="Close detail">✕</button>
+  </div>
+  <p class="detail-title">{title}</p>
+  <div class="detail-body">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .detail-trigger {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--accent);
+    font-family: var(--font-iso);
+    font-size: 0.875rem;
+  }
+  .detail-trigger:hover {
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  .detail-view {
+    width: min(34rem, calc(100vw - 2rem));
+    max-height: min(32rem, calc(100dvh - 2rem));
+    overflow: auto;
+    padding: 0;
+    border: 1px solid var(--accent);
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    box-shadow: 0 1rem 3rem -1rem color-mix(in oklch, var(--fg) 35%, transparent);
+  }
+  .detail-view::backdrop {
+    background: color-mix(in oklch, var(--bg) 40%, transparent);
+  }
+  /* Opens beside its balloon where anchor positioning exists, flipping to stay on screen. */
+  @supports (anchor-name: --a) {
+    .detail-view {
+      margin: 0.75rem;
+      inset: auto;
+      position-area: block-start span-inline-end;
+      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    }
+  }
+  .detail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    border-bottom: 1px solid var(--line);
+    letter-spacing: 0.14em;
+    /* Enlarged details are hatched at the cut, as on paper. */
+    background: repeating-linear-gradient(-45deg, color-mix(in oklch, var(--accent) 12%, transparent) 0 1px, transparent 1px 7px);
+  }
+  .detail-close {
+    padding: 0.25rem 0.5rem;
+    color: var(--muted);
+  }
+  .detail-close:hover {
+    color: var(--fg);
+  }
+  .detail-title {
+    padding: 0.75rem 1rem 0;
+    color: var(--muted);
+  }
+  .detail-body {
+    padding: 0.75rem 1rem 1rem;
+  }
+  .detail-body :global(pre) {
+    margin: 0;
+    overflow-x: auto;
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    line-height: 1.6;
+  }
+  .detail-body :global(p) {
+    margin-top: 0.75rem;
+    color: var(--muted);
+  }
+</style>

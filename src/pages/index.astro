@@ -12,8 +12,11 @@ import XrayTag from '../components/XrayTag.astro';
 import { site } from '../config/site';
 import { buildInfo } from '../lib/build';
 import { getProjects } from '../lib/projects';
+import { profilePageJsonLd } from '../lib/identity';
+import { href } from '../lib/url';
 
 const projects = await getProjects();
+const jsonLd = profilePageJsonLd(new URL(href('/'), Astro.site).href, buildInfo.date);
 
 const sections = [
   { id: 'index', label: 'Index of work' },
@@ -26,7 +29,7 @@ const sections = [
 
 ---
 
-<BaseLayout>
+<BaseLayout jsonLd={jsonLd}>
   <div class="mx-auto max-w-7xl px-4 sm:px-8">
     <!-- Document head: who, what, where. Everything a skimmer needs is here. -->
     <header data-xray-target data-doc-head class="doc-head grid gap-x-8 gap-y-10 pt-10 pb-12 md:grid-cols-12 md:pt-10 md:pb-10">
@@ -152,7 +155,7 @@ const sections = [
           {
             site.cv && (
               <a
-                href={site.cv}
+                href={href(site.cv)}
                 download
                 class="mt-8 inline-flex items-center gap-2 border border-line px-4 py-2 font-mono text-xs tracking-[0.14em] uppercase hover:border-fg"
               >
@@ -207,7 +210,7 @@ const sections = [
             {
               site.socials.map((link) => (
                 <li>
-                  <a href={link.href} target="_blank" rel="noopener noreferrer" class="text-muted hover:text-fg">
+                  <a href={link.href} target="_blank" rel="me noopener noreferrer" class="text-muted hover:text-fg">
                     {link.label} ↗
                   </a>
                 </li>

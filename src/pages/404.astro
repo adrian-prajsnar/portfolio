@@ -6,16 +6,17 @@
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getProjects } from '../lib/projects';
+import { href } from '../lib/url';
 
 const projects = await getProjects();
 const sheets = [
-  { href: '/', title: 'Portfolio — document head and index of work' },
-  ...projects.map((project) => ({ href: `/projects/${project.id}/`, title: project.data.title })),
-  { href: '/cv/', title: 'CV' },
+  { href: href('/'), title: 'Portfolio — document head and index of work' },
+  ...projects.map((project) => ({ href: href(`/projects/${project.id}/`), title: project.data.title })),
+  { href: href('/cv/'), title: 'CV' },
 ];
 ---
 
-<BaseLayout title="Sheet not found" image="/og/index.png">
+<BaseLayout title="Sheet not found" image={href('/og/index.png')}>
   <section class="mx-auto grid max-w-7xl gap-x-8 gap-y-10 px-4 py-20 sm:px-8 md:grid-cols-12">
     <div class="font-mono text-xs md:col-span-3 md:pt-4">
       <p class="tracking-[0.14em] text-accent uppercase">Error 404</p>
@@ -28,7 +29,7 @@ const sheets = [
         <h1 class="text-[clamp(2.75rem,8vw,7rem)] leading-[0.95] font-medium tracking-[-0.045em]">Sheet not found.</h1>
         <p
           aria-hidden="true"
-          class="void-stamp absolute -top-4 right-0 rotate-[-6deg] border-2 border-accent px-3 py-1 font-mono text-sm tracking-[0.2em] text-accent uppercase"
+          class="void-stamp absolute -top-4 right-0 rotate-[-6deg] border-2 border-accent px-3 py-1 font-iso text-sm tracking-[0.2em] text-accent uppercase"
         >
           Superseded
         </p>
@@ -86,7 +87,7 @@ const sheets = [
 
   const clean = (path: string) => path.toLowerCase().replace(/\/+$/, '');
   const ranked = sheets
-    .filter((sheet) => sheet.href !== '/')
+    .filter((sheet, i) => i > 0) // the home sheet is always listed below; suggest only specific pages
     .map((sheet) => ({ ...sheet, score: distance(clean(requested), clean(sheet.href)) / Math.max(requested.length, sheet.href.length) }))
     .filter((sheet) => sheet.score < 0.5)
     .sort((a, b) => a.score - b.score)

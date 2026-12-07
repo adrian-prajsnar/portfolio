@@ -6,6 +6,7 @@
  */
 import type { CollectionEntry } from 'astro:content';
 import { projectDomains } from '../content.config';
+import { href } from '../lib/url';
 
 interface Props {
   projects: CollectionEntry<'projects'>[];
@@ -89,7 +90,7 @@ const yearTicks = [...new Set(years)].sort((a, b) => a - b);
       {
         rows.map(({ project, number, x, y, stack, width }) => (
           <li data-row class="index-row" style={`--x: ${x}; --y: ${y}; --k: ${stack}; --w: ${Math.round(width)}px`}>
-            <a href={`/projects/${project.id}/`} class="index-link">
+            <a href={href(`/projects/${project.id}/`)} class="index-link">
               <span class="index-no font-mono text-xs text-accent">{number}</span>
               <span class="index-project">
                 <span class="index-title flex items-center gap-3">

@@ -1,0 +1,19 @@
+osifont-subset.woff2
+
+A subset (Basic Latin, Polish letters and a few drafting symbols) of
+osifont-lgpl3fe.ttf from https://github.com/hikikomori82/osifont, converted to
+WOFF2. The complete, unmodified font and its source are available there.
+
+osifont is licensed under the GNU Lesser General Public License version 3
+(https://www.gnu.org/licenses/lgpl-3.0.html) with the GPL font exception:
+
+  As a special exception, if you create a document which uses this font, and
+  embed this font or unaltered portions of this font into the document, this
+  font does not by itself cause the resulting document to be covered by the
+  GNU General Public License. This exception does not however invalidate any
+  other reasons why the document might be covered by the GNU General Public
+  License. If you modify this font, you may extend this exception to your
+  version of the font, but you are not obligated to do so. If you do not wish
+  to do so, delete this exception statement from your version.
+
+This subset is distributed under the same licence, with the exception kept.

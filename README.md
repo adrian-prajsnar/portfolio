@@ -16,6 +16,14 @@ Other drawing conventions the site follows:
 - **Link previews**: `/og/*.png` cards are rendered at build time with Satori and resvg (`src/pages/og/`). Fonts for them live in `src/assets/og-fonts/` (OFL).
 - **X-ray ledger** also shows JS and page budgets, prerender status and automated accessibility counts; a crosshair with grid coordinates follows the mouse in X-ray mode.
 - **404** is a superseded sheet that suggests the closest existing page.
+- **Lettering**: balloons, sheet, revision and notice numbers, stamps and drawing labels are set in osifont, an ISO 3098 drafting face (8 kB subset, LGPL-3.0 with font exception, `src/assets/fonts/`).
+- **Verification** (footer): the deploy workflow signs a build-provenance attestation for every HTML page, and each page prints the `curl … && gh attestation verify …` command that checks its own copy. Local builds say they are not attested.
+- **Identity**: `rel="me"` links, `ProfilePage`/`Person` JSON-LD on the home page and `/resume.json` (JSON Resume), all generated from `src/config/site.ts` (`src/lib/identity.ts`).
+- **GitHub profile README**: generated at `dist/github-profile/README.md` on every build. Copy it into the `adrian-prajsnar/adrian-prajsnar` repository to update the profile.
+
+## Deployment
+
+`.github/workflows/deploy.yml` builds the site on every push to `main`, attests `dist/**/*.html` with `actions/attest` and deploys to GitHub Pages at `https://adrian-prajsnar.github.io/portfolio/`. One-time setup: in the repository settings, set Pages → Source to "GitHub Actions". The site lives under `base: '/portfolio'`, so internal links go through `href()` in `src/lib/url.ts`; a bare `"/…"` link would point outside the site.
 
 ## Commands
 
@@ -34,7 +42,7 @@ Other drawing conventions the site follows:
 | Projects (one MDX file per project)             | `src/content/projects/`                |
 | Project fields, validation and map domains      | `src/content.config.ts`                |
 | Colours: paper, ink and blueprint palettes      | `src/styles/global.css` (top of file)  |
-| Fonts and domain                                | `astro.config.mjs`                     |
+| Fonts, domain and base path                     | `astro.config.mjs`                     |
 | Source links in X-ray mode                      | `sourceRepo` in `src/config/site.ts`   |
 
 Source material about me (profiles, publishing rules such as which clients must stay unnamed) lives in `private/profile.md`, which is git-ignored.
@@ -90,5 +98,11 @@ import Step from '../../components/doc/Step.astro';
 ```
 
 The diagram canvas is 400 × 260; node `x`/`y` are centres. Each part appears when the reader reaches its step. Without JavaScript or with reduced motion, the whole diagram is shown.
+
+Three more drawing components, all without JavaScript:
+
+- `Exploded` draws a system as an exploded isometric assembly (`plates={[{ label, note }]}`, top to bottom) that separates as it scrolls into view; a `<DetailCallout slot="detail" letter="B" scale="4:1" title="…">` pins an enlarged view (a popover) to the base plate.
+- `SectionCut` is "Section A–A" through one request: `stations={[{ label, code, note }]}`; the reader moves the cutting plane between layers.
+- `Replica` is the one exception: a runnable SQLite copy of WeighWay's tables (`sql.js`, about 19 kB JS + 337 kB WASM compressed, downloaded on the first Run). Schema, seed and queries live in `src/scripts/replica-data.ts`.
 
 `src/content/projects/weighway.mdx` shows every component in use.

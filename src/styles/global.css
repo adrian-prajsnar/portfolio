@@ -54,6 +54,17 @@
   --radius-doc: var(--radius);
   --font-sans: var(--font-plex-sans);
   --font-mono: var(--font-plex-mono);
+  --font-iso: "osifont", var(--font-plex-mono);
+}
+
+/* ISO 3098 drafting lettering for drawing furniture only: balloons, sheet,
+   revision and notice numbers, stamps, section and detail labels. osifont,
+   LGPL-3.0 with font exception, subset to Latin + Polish (8 kB); see
+   src/assets/fonts/LICENSE.txt. */
+@font-face {
+  font-family: "osifont";
+  src: url("../assets/fonts/osifont-subset.woff2") format("woff2");
+  font-display: swap;
 }
 
 @layer base {
@@ -501,9 +512,13 @@ a[href][class*="underline"]:hover,
       animation: dim-draw linear both;
       /* Firefox only runs scroll-driven animations with a non-zero duration. */
       animation-duration: 1ms;
-      animation-timeline: view();
       /* Short range so the line completes even for the last section on the page. */
       animation-range: entry 0% cover 12%;
+    }
+    /* Its own, more specific rule: the CSS minifier would otherwise fold the
+       timeline into the animation shorthand, which browsers reject outright. */
+    .dim-line.dim-line::before {
+      animation-timeline: view();
     }
   }
 }

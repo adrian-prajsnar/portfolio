@@ -6,6 +6,7 @@
  */
 import { site } from '../config/site';
 import { buildInfo } from '../lib/build';
+import { href } from '../lib/url';
 
 const asOf = new Date(buildInfo.date).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const status = site.status.open
@@ -17,7 +18,7 @@ const rfiSubject = 'Request for information';
 const rfiBody = ['Hi Adrian,', '', 'Scope:', 'Timeline:', 'Team and stack:', 'Your timezone:', '', 'Thanks,'].join('\n');
 const rfiHref = `mailto:${site.email}?subject=${encodeURIComponent(rfiSubject)}&body=${encodeURIComponent(rfiBody)}`;
 
-const vcard = `/${site.name.toLowerCase().replaceAll(' ', '-')}.vcf`;
+const vcard = href(`/${site.name.toLowerCase().replaceAll(' ', '-')}.vcf`);
 ---
 
 <div class="transmittal font-mono text-xs" data-transmittal>
@@ -53,9 +54,29 @@ const vcard = `/${site.name.toLowerCase().replaceAll(' ', '-')}.vcf`;
     <div class="row">
       <dt>Attachments</dt>
       <dd class="flex flex-wrap gap-x-6 gap-y-2">
-        <a href="/cv/" class="text-fg underline decoration-accent underline-offset-4 hover:text-accent">CV (web, prints to PDF)</a>
-        {site.cv && <a href={site.cv} class="text-fg underline decoration-accent underline-offset-4 hover:text-accent">CV (PDF)</a>}
+        <a href={href('/cv/')} class="text-fg underline decoration-accent underline-offset-4 hover:text-accent">CV (web, prints to PDF)</a>
+        {site.cv && <a href={href(site.cv)} class="text-fg underline decoration-accent underline-offset-4 hover:text-accent">CV (PDF)</a>}
         <a href={vcard} download class="text-fg underline decoration-accent underline-offset-4 hover:text-accent">Contact card (.vcf)</a>
+        <a href={href('/resume.json')} class="text-fg underline decoration-accent underline-offset-4 hover:text-accent">resume.json</a>
+      </dd>
+    </div>
+    <div class="row">
+      <dt>Identity</dt>
+      <dd class="text-fg">
+        <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>This site</span>
+          {
+            site.socials.map((link) => (
+              <>
+                <span aria-hidden="true" class="text-muted">⇄</span>
+                <a href={link.href} rel="me noopener noreferrer" target="_blank" class="underline decoration-accent underline-offset-4 hover:text-accent">
+                  {link.label}
+                </a>
+              </>
+            ))
+          }
+        </span>
+        <p class="mt-2 text-muted">One person, cross-referenced: these profiles and this site point at each other.</p>
       </dd>
     </div>
     <div class="row">

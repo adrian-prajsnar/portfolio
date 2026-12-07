@@ -20,7 +20,7 @@ const { id, decisions, hindsight, assistance } = Astro.props;
     {
       decisions.map((item, i) => (
         <li class="grid gap-x-6 gap-y-2 border-b border-line py-5 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
-          <p class="font-mono text-xs tracking-[0.14em] text-accent uppercase sm:pt-1">ECN-{String(i + 1).padStart(2, '0')}</p>
+          <p class="font-iso text-xs tracking-[0.14em] text-accent uppercase sm:pt-1">ECN-{String(i + 1).padStart(2, '0')}</p>
           <div>
             <p class="font-medium text-fg">{item.decision}</p>
             <p class="mt-1 text-muted">{item.why}</p>

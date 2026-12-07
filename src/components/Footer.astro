@@ -2,7 +2,13 @@
 import { site } from '../config/site';
 import { buildInfo } from '../lib/build';
 import { revisionHistory } from '../lib/git';
+import { href } from '../lib/url';
 import XrayTag from './XrayTag.astro';
+
+const { ci } = buildInfo;
+// The exact file served at this URL is what the deploy workflow attested.
+const sheetUrl = new URL(Astro.url.pathname, Astro.site).href;
+const verifyCommand = ci && `curl -so sheet.html ${sheetUrl} && gh attestation verify sheet.html -R ${ci.repository}`;
 
 // Generated from Git: each `feat` commit is a lettered revision of the drawing.
 const revisions = revisionHistory().slice(0, 4);
@@ -39,12 +45,37 @@ const generalNotes = [
 
     <div class="space-y-2 leading-relaxed md:col-span-4">
       <p class="tracking-[0.14em] text-fg uppercase">Colophon</p>
-      <p class="pt-1">Set in IBM Plex Sans and IBM Plex Mono. Static HTML built with Astro; no framework runtime.</p>
+      <p class="pt-1">Set in IBM Plex Sans and IBM Plex Mono; drawing lettering in osifont, an ISO 3098 face. Static HTML built with Astro; no framework runtime.</p>
       <p>
         Every page can explain how it is built: press <kbd class="rounded-sm border border-line px-1 text-fg">X</kbd> or use
         the X-ray button.
       </p>
-      <p class="no-print">Prints as a drawing sheet. A <a href="/cv/" class="text-fg underline decoration-accent underline-offset-2">CV page</a> is generated from the same data.</p>
+      <p class="no-print">
+        Prints as a drawing sheet. A <a href={href('/cv/')} class="text-fg underline decoration-accent underline-offset-2">CV page</a> and{' '}
+        <a href={href('/resume.json')} class="text-fg underline decoration-accent underline-offset-2">resume.json</a> are generated from the same data.
+      </p>
+
+      <p class="pt-3 tracking-[0.14em] text-fg uppercase">Verification</p>
+      {
+        ci && verifyCommand ? (
+          <>
+            <p>
+              Built by{' '}
+              <a href={ci.runUrl} class="text-fg underline decoration-accent underline-offset-2">
+                GitHub Actions run #{ci.runNumber}
+              </a>{' '}
+              from commit{' '}
+              <a href={`https://github.com/${ci.repository}/commit/${ci.commit}`} class="text-fg underline decoration-accent underline-offset-2">
+                {ci.commit.slice(0, 7)}
+              </a>
+              . Every page carries a signed build-provenance attestation. Check this one:
+            </p>
+            <code class="block border border-line px-2 py-1.5 break-all text-fg select-all">{verifyCommand}</code>
+          </>
+        ) : (
+          <p>Local build, not attested. Deployed copies are signed in CI and say how to verify them here.</p>
+        )
+      }
     </div>
 
     <div class="md:col-span-5">
@@ -64,7 +95,7 @@ const generalNotes = [
             <tbody>
               {revisions.map((revision) => (
                 <tr class="border-b border-line align-top">
-                  <td class="py-1.5 pr-3 text-accent">{revision.rev}</td>
+                  <td class="py-1.5 pr-3 font-iso text-accent">{revision.rev}</td>
                   <td class="py-1.5 pr-3 whitespace-nowrap tabular-nums">{revision.date}</td>
                   <td class="py-1.5 pr-3 text-fg">{revision.change}</td>
                   <td class="py-1.5" title={site.name}>

@@ -28,6 +28,10 @@ decisions:
 import Walkthrough from '../../components/doc/Walkthrough.astro';
 import Step from '../../components/doc/Step.astro';
 import Note from '../../components/doc/Note.astro';
+import Exploded from '../../components/doc/Exploded.astro';
+import DetailCallout from '../../components/doc/DetailCallout.astro';
+import SectionCut from '../../components/doc/SectionCut.astro';
+import Replica from '../../components/doc/Replica.astro';
 
 ## Context
 
@@ -86,6 +90,123 @@ The app splits data by what it is: preferences and the session stay on the devic
     Conventional Commits drive semantic-release in GitHub Actions: each release gets its version automatically, Android and iOS builds are produced, and the Astro site offers them for download.
   </Step>
 </Walkthrough>
+
+## Assembly
+
+The same system as an exploded assembly: each layer a request passes through, from the phone down to the table that stores the measurement. The base plate is where privacy is actually enforced; open detail B to see the policy.
+
+<Exploded
+  title="WeighWay request path"
+  plates={[
+    { label: 'Expo app', note: 'React Native, one codebase for iOS and Android' },
+    { label: 'supabase-js', note: 'Client SDK; session and preferences stay on the device' },
+    { label: 'Supabase Auth', note: 'Issues the signed token every request carries' },
+    { label: 'PostgREST', note: 'Turns the request into SQL, run as the signed-in role' },
+    { label: 'PostgreSQL', note: 'Row Level Security on every table' },
+  ]}
+>
+  <DetailCallout slot="detail" letter="B" scale="4:1" title="Row Level Security on weight_entries, from supabase/schema.sql">
+    <pre><code>{`alter table public.weight_entries
+  enable row level security;
+
+create policy "weight_entries_insert_own"
+  on public.weight_entries
+  for insert
+  with check (auth.uid() = user_id);
+
+create policy "weight_entries_update_own"
+  on public.weight_entries
+  for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);`}</code></pre>
+    <p>Two of the four policies on this table; select and delete follow the same rule. height_entries and user_profiles have the same set, so no row is readable or writable by anyone but its owner, whatever the app sends.</p>
+  </DetailCallout>
+</Exploded>
+
+## One request, in section
+
+Saving today’s weight, cut at each layer it crosses. Move the cutting plane to see what the request is at that depth. Values are samples; the shapes come from the app’s code and schema.
+
+<SectionCut
+  title="Saving a weight entry"
+  stations={[
+    {
+      label: 'App',
+      code: `await supabase
+  .from('weight_entries')
+  .upsert(
+    { user_id, entry_date: '2026-12-07', weight_kg: 81.4 },
+    { onConflict: 'user_id,entry_date' },
+  )
+  .select('entry_date, weight_kg, created_at, updated_at')
+  .single();`,
+      note: 'One call in weight-sync.ts. user_id comes from the signed-in session, and the database checks it again at layer 5.',
+    },
+    {
+      label: 'HTTPS',
+      code: `POST /rest/v1/weight_entries
+     ?on_conflict=user_id,entry_date
+     &select=entry_date,weight_kg,created_at,updated_at
+apikey: <project anon key>
+Authorization: Bearer eyJhbGciOi…   (user access token)
+Prefer: resolution=merge-duplicates,return=representation
+Accept: application/vnd.pgrst.object+json
+
+{"user_id":"8f1c…","entry_date":"2026-12-07","weight_kg":81.4}`,
+      note: 'The anon key only names the project. The bearer token is what identifies the person.',
+    },
+    {
+      label: 'Auth',
+      code: `// access token, verified before any SQL runs
+{
+  "sub":  "8f1c…",          // the user's id
+  "role": "authenticated",
+  "aud":  "authenticated",
+  "exp":  1796630400
+}`,
+      note: 'An expired or forged token stops here. A valid one decides which database role the query runs as.',
+    },
+    {
+      label: 'PostgREST',
+      code: `-- simplified
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"8f1c…", …}';
+
+insert into public.weight_entries (user_id, entry_date, weight_kg)
+values ('8f1c…', '2026-12-07', 81.4)
+on conflict (user_id, entry_date)
+  do update set weight_kg = excluded.weight_kg
+returning entry_date, weight_kg, created_at, updated_at;`,
+      note: 'No hand-written endpoint: the REST call becomes one SQL statement, run with the caller’s identity.',
+    },
+    {
+      label: 'Policies',
+      code: `check  weight_kg between 20 and 300              ✓  81.40
+policy weight_entries_insert_own
+       auth.uid() = user_id                       ✓
+policy weight_entries_update_own  (on conflict)
+       auth.uid() = user_id                       ✓
+trigger weight_entry_updated_at  (updates only)
+       updated_at := clock_timestamp()`,
+      note: 'The database, not the app, decides whether this person may write this row. A wrong user_id fails here even if the app is bypassed.',
+    },
+    {
+      label: 'Row',
+      code: `user_id     8f1c…                    ┐ primary key:
+entry_date  2026-12-07               ┘ one per person per day
+weight_kg   81.40                    numeric(6,2)
+created_at  2026-12-07 07:14:03+00
+updated_at  2026-12-07 07:14:03+00`,
+      note: 'Saving again on the same day updates this row instead of adding a second one.',
+    },
+  ]}
+/>
+
+## Replica
+
+The two measurement tables, rebuilt in SQLite with the same keys and checks and filled with made-up data. Run trend and BMI queries over them, or try to break the constraints.
+
+<Replica />
 
 ## Beyond the app
 

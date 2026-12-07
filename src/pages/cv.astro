@@ -10,6 +10,7 @@ import XrayTag from '../components/XrayTag.astro';
 import { site } from '../config/site';
 import { buildInfo } from '../lib/build';
 import { getProjects } from '../lib/projects';
+import { href } from '../lib/url';
 
 const projects = await getProjects();
 const languages = site.profile.facts.find((fact) => fact.label === 'Languages')?.value;
@@ -20,7 +21,7 @@ const languages = site.profile.facts.find((fact) => fact.label === 'Languages')?
     <XrayTag component="CV" file="src/pages/cv.astro" inset />
 
     <div class="no-print mb-10 flex flex-wrap items-center justify-between gap-4 font-mono text-xs tracking-[0.14em] uppercase">
-      <a href="/" class="text-muted hover:text-fg">← Portfolio</a>
+      <a href={href('/')} class="text-muted hover:text-fg">← Portfolio</a>
       <button type="button" data-print class="hidden border border-fg px-3 py-2 text-fg hover:bg-fg hover:text-bg [.js_&]:inline-block">
         Print or save as PDF
       </button>
@@ -35,7 +36,7 @@ const languages = site.profile.facts.find((fact) => fact.label === 'Languages')?
           site.socials.map((link) => (
             <>
               {' · '}
-              <a href={link.href} class="underline decoration-accent underline-offset-2">
+              <a href={link.href} rel="me" class="underline decoration-accent underline-offset-2">
                 {link.href.replace(/^https?:\/\/(www\.)?/, '')}
               </a>
             </>

@@ -7,9 +7,11 @@ import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-  // Replace with your real domain once you have one. It drives canonical URLs,
-  // Open Graph tags and the generated sitemap.
-  site: 'https://example.com',
+  // Served by GitHub Pages as a project site (.github/workflows/deploy.yml).
+  // site + base drive canonical URLs, Open Graph tags, structured data and the
+  // sitemap; internal links go through src/lib/url.ts so they respect base.
+  site: 'https://adrian-prajsnar.github.io',
+  base: '/portfolio',
 
   // Fonts are downloaded at build time and self-hosted. Swap families here and
   // the CSS variables in src/styles/global.css pick them up automatically.
