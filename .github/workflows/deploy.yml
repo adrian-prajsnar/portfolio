@@ -42,6 +42,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # Type errors and failing tests stop the deploy before anything is built.
+      - run: pnpm check
+
+      - run: pnpm test
+
       - run: pnpm build
 
       # Attest the exact HTML files that will be served, so a reader can
